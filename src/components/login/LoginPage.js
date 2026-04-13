@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { GoogleLogin, googleLogout, useGoogleLogin } from '@react-oauth/google';
 import Home from '../home/Home';
+import Welcome from '../welcome/Welcome';
 import axios from 'axios';
 import Rocket from '../rocket/rocket';
 import * as styles from "../../App.css";
@@ -10,6 +11,7 @@ import { jwtDecode } from 'jwt-decode';
 
 const LoginPage = () => {
     const [successfulLogin, setSuccessfulLogin] = useState(false);
+    const [onboardingDone, setOnboardingDone] = useState(false);
     const [avatarLoadingProgress, setAvatarLoadingProgress] = useState(0);
     const [avatarLoading, setAvatarLoading] = useState(false);
     const [profile, setProfile] = useState(null);
@@ -102,13 +104,32 @@ const LoginPage = () => {
         if(!avatarPresent && !nodeInternal)
           initializeAvatar();
       },[]);
+
+    // Stop the login-page avatar the moment the user signs in so its
+    // AudioContext doesn't overlap with the Welcome page's avatar.
+    useEffect(() => {
+        if (successfulLogin && talkingHead) {
+            talkingHead.stopSpeaking();
+        }
+    }, [successfulLogin, talkingHead]);
     
     return (
         <div>
             {!successfulLogin ? (
-                <div className="containerLogin">
+                <div className="containerLogin" style={{ flexDirection: "row", alignItems: "stretch", justifyContent: "center", overflow: "hidden" }}>
                     <Rocket />
-                    <div style={{ textAlign: "center", padding: "0 20px" }}>
+
+                    {/* Left — branding + sign-in */}
+                    <div style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        flex: "0 0 auto",
+                        width: "360px",
+                        padding: "0 32px",
+                        textAlign: "center",
+                    }}>
                         <h1 style={{
                             color: "white",
                             fontSize: "42px",
@@ -122,16 +143,16 @@ const LoginPage = () => {
                             letterSpacing: "3px",
                             fontWeight: 500,
                             textTransform: "uppercase",
-                            margin: "0 0 32px",
+                            margin: "0 0 28px",
                         }}>YOUR ONLY VIRTUAL TUTOR</p>
 
                         {/* Glass card */}
                         <div style={{
-                            display: "inline-flex",
+                            display: "flex",
                             flexDirection: "column",
                             alignItems: "center",
                             gap: "20px",
-                            padding: "32px 40px",
+                            padding: "28px 36px",
                             borderRadius: "20px",
                             background: "rgba(255,255,255,0.07)",
                             backdropFilter: "blur(12px)",
@@ -139,6 +160,8 @@ const LoginPage = () => {
                             border: "1px solid rgba(255,255,255,0.12)",
                             boxShadow: "0 16px 40px rgba(0,0,0,0.3)",
                             marginBottom: "20px",
+                            width: "100%",
+                            boxSizing: "border-box",
                         }}>
                             <p style={{ margin: 0, color: "rgba(255,255,255,0.45)", fontSize: "13px", letterSpacing: "0.5px" }}>
                                 Sign in to start learning
@@ -152,20 +175,36 @@ const LoginPage = () => {
                             letterSpacing: "2.5px",
                             fontWeight: 500,
                             textTransform: "uppercase",
-                            margin: "0 0 16px",
+                            margin: 0,
                         }}>INSTANT &bull; INTERACTIVE &bull; IMMERSIVE &bull; PERSONALIZED</p>
+                    </div>
 
+                    {/* Right — avatar */}
+                    <div style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "center",
+                        justifyContent: "flex-end",
+                        flex: "0 0 auto",
+                        width: "500px",
+                        height: "100vh",
+                        overflow: "hidden",
+                    }}>
                         {avatarLoading && (
-                            <div className="loading-container">
+                            <div className="loading-container" style={{ marginBottom: "12px" }}>
                                 <div className="spinner"></div>
                                 <p className="progress-text">AVATAR {avatarLoadingProgress}% LOADED</p>
                             </div>
                         )}
-                        <div style={{ height: "400px", width: "500px" }}>
-                            <div id="avatar"></div>
-                        </div>
+                        <div id="avatar" style={{ width: "500px", height: "600px", flexShrink: 0 }}></div>
                     </div>
                 </div>
+            ) : !onboardingDone ? (
+                <Welcome
+                    profile={profile}
+                    logOut={logOut}
+                    onComplete={(userData) => setOnboardingDone(true)}
+                />
             ) : (
                 <Home profile={profile} logOut={logOut} />
             )}
