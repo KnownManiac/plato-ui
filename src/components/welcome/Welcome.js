@@ -228,7 +228,7 @@ const Welcome = ({ profile, logOut, onComplete }) => {
             onKeyDown={e => e.key === "Enter" && handleNickname()}
             autoFocus
           />
-          <button style={btnStyle} onClick={handleNickname}>
+          <button style={btnStyle} className="btn-pulse" onClick={handleNickname}>
             Continue →
           </button>
         </div>
@@ -243,7 +243,7 @@ const Welcome = ({ profile, logOut, onComplete }) => {
             <option value="" disabled>Select your age</option>
             {AGES.map(a => <option key={a} value={a}>{a}</option>)}
           </select>
-          <button style={{ ...btnStyle, opacity: age ? 1 : 0.5 }} onClick={handleAge} disabled={!age}>
+          <button style={{ ...btnStyle, opacity: age ? 1 : 0.5 }} className={age ? "btn-pulse" : ""} onClick={handleAge} disabled={!age}>
             Continue →
           </button>
         </div>
@@ -258,7 +258,7 @@ const Welcome = ({ profile, logOut, onComplete }) => {
             <option value="" disabled>Select your grade</option>
             {GRADES.map(g => <option key={g} value={g}>{g}</option>)}
           </select>
-          <button style={{ ...btnStyle, opacity: grade ? 1 : 0.5 }} onClick={handleGrade} disabled={!grade}>
+          <button style={{ ...btnStyle, opacity: grade ? 1 : 0.5 }} className={grade ? "btn-pulse" : ""} onClick={handleGrade} disabled={!grade}>
             Continue →
           </button>
         </div>
@@ -273,7 +273,7 @@ const Welcome = ({ profile, logOut, onComplete }) => {
             <option value="" disabled>Select your country</option>
             {COUNTRIES.map(c => <option key={c} value={c}>{c}</option>)}
           </select>
-          <button style={{ ...btnStyle, opacity: country ? 1 : 0.5 }} onClick={handleCountry} disabled={!country}>
+          <button style={{ ...btnStyle, opacity: country ? 1 : 0.5 }} className={country ? "btn-pulse" : ""} onClick={handleCountry} disabled={!country}>
             Let's go! →
           </button>
         </div>

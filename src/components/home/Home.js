@@ -1150,7 +1150,7 @@ const Home = ({profile, logOut}) => {
               <RotateCcw size={18} />
             </button>
             {imageOrVideoOrQuizOnScreen && (
-              <button style={{...controlBtnStyle, background:"rgba(99,179,237,0.35)"}} onClick={triggerContinue} title="Continue">
+              <button style={{...controlBtnStyle, background:"rgba(99,179,237,0.35)"}} className="btn-pulse" onClick={triggerContinue} title="Continue">
                 <ArrowRight size={18} />
               </button>
             )}
