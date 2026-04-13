@@ -180,12 +180,12 @@ const Home = ({profile, logOut}) => {
             let totalTime = await talkingHead.speakText( text );
             setTimeSentence(totalTime);
             console.log("time: " + totalTime);
-            if((sentence.module == "start" || sentence.module == "image" || sentence.module == "video" || sentence.module == "manim" || sentence.module == "quiz" || sentence.module == "recommendation") && (resumedRef.current == 2 || resumedRef.current == 0)){
+            if((sentence.module == "start" || sentence.module == "image" || sentence.module == "genimage" || sentence.module == "video" || sentence.module == "manim" || sentence.module == "quiz" || sentence.module == "recommendation") && (resumedRef.current == 2 || resumedRef.current == 0)){
                setImageOrVideoOrQuizOnScreen(true);
                if(sentence.module == "video"){
                 setPlayVideo(true);
                }
-               if(sentence.module == "image"){
+               if(sentence.module == "image" || sentence.module == "genimage"){
                 setFinishedTalking(true);
                }
                resumedRef.current = 1;              
@@ -493,6 +493,17 @@ const Home = ({profile, logOut}) => {
               if(videoId)
                 videoUrlsList.push(videoId);
               updatedItem = { ...item, url: sourceEmbedUrl, text: caption }; // Replace `url` with video url
+              updateProgress(item);
+            }
+            if (item.module === "genimage") {
+              const genImageResponseTask = await fetch('http://localhost:5001/Transcript/GenerateSlideImage?prompt=' + encodeURIComponent(item.url), {
+                method: "GET",
+                headers: {
+                    "Authorization": `Bearer ${token}`
+                }});
+              const genImageResponse = await genImageResponseTask.json();
+              const genImageUrl = genImageResponse["url"] ?? "";
+              updatedItem = { ...item, url: genImageUrl };
               updateProgress(item);
             }
             // if (item.module === "manim") {
@@ -965,7 +976,7 @@ const Home = ({profile, logOut}) => {
           return <Whiteboard highlightedSentence={line.text} />;
         case "image":
           //return <Whiteboard imageUrls={line.url} />;
-          return ( 
+          return (
             <div>
             {/* <img src={line.url[0]} alt="Visual" style={{ width: "250px", height: "250px" }} />
             <br/>
@@ -973,6 +984,12 @@ const Home = ({profile, logOut}) => {
             <ImageViewer imageUrl={line.url} finishedTalking={finishedTalking} setFinishedTalking={setFinishedTalking}/>
             </div>
             );
+        case "genimage":
+          return (
+            <div>
+              <ImageViewer imageUrl={line.url} finishedTalking={finishedTalking} setFinishedTalking={setFinishedTalking}/>
+            </div>
+          );
         case "video":
           return (
             // <iframe
