@@ -1,0 +1,38 @@
+[    3655ms] [INFO] %cDownload the React DevTools for a better development experience: https://reactjs.org/link/react-devtools font-weight:bold @ http://localhost:3000/static/js/bundle.js:35580
+[    7591ms] [LOG] ##1 @ http://localhost:3000/static/js/bundle.js:56291
+[   11358ms] [LOG] Checking value: 6 @ http://localhost:3000/static/js/bundle.js:58291
+[   11948ms] [LOG] Checking value: 6 @ http://localhost:3000/static/js/bundle.js:58291
+[   12357ms] [LOG] Checking value: 5 @ http://localhost:3000/static/js/bundle.js:58291
+[   12859ms] [LOG] Checking value: 4 @ http://localhost:3000/static/js/bundle.js:58291
+[   13357ms] [LOG] Checking value: 4 @ http://localhost:3000/static/js/bundle.js:58291
+[   13858ms] [LOG] Checking value: 4 @ http://localhost:3000/static/js/bundle.js:58291
+[   14358ms] [LOG] Checking value: 4 @ http://localhost:3000/static/js/bundle.js:58291
+[   14859ms] [LOG] Checking value: 2 @ http://localhost:3000/static/js/bundle.js:58291
+[   15358ms] [LOG] Checking value: 2 @ http://localhost:3000/static/js/bundle.js:58291
+[   15859ms] [LOG] Checking value: 2 @ http://localhost:3000/static/js/bundle.js:58291
+[   16358ms] [LOG] Checking value: 2 @ http://localhost:3000/static/js/bundle.js:58291
+[   16859ms] [LOG] Checking value: 0 @ http://localhost:3000/static/js/bundle.js:58291
+[   17168ms] [ERROR] Cross-Origin-Opener-Policy policy would block the window.postMessage call. @ https://accounts.google.com/gsi/client:378
+[   17168ms] [ERROR] Cross-Origin-Opener-Policy policy would block the window.postMessage call. @ https://accounts.google.com/gsi/client:378
+[   17202ms] [LOG] Google Response: {credential: eyJhbGciOiJSUzI1NiIsImtpZCI6ImIzZDk1Yjk1ZmE0OGQxOD…GFbb-aWKO0tO_DgY5hZ1SvWHckSBNfdYASmNz8mQxkg2BpzwQ, clientId: 356633912313-ic5jtfhoe6ga54v8j5r74iue05s0avun.apps.googleusercontent.com, select_by: btn} @ http://localhost:3000/static/js/bundle.js:2189
+[   17203ms] [LOG] Decoded User: {iss: https://accounts.google.com, azp: 356633912313-ic5jtfhoe6ga54v8j5r74iue05s0avun.apps.googleusercontent.com, aud: 356633912313-ic5jtfhoe6ga54v8j5r74iue05s0avun.apps.googleusercontent.com, sub: 111787618321077697724, email: girinath19@gmail.com} @ http://localhost:3000/static/js/bundle.js:2195
+[   20098ms] [LOG] ##1 @ http://localhost:3000/static/js/bundle.js:56291
+[   20098ms] [LOG] {name: Girinath Ravichandran, email: girinath19@gmail.com, picture: https://lh3.googleusercontent.com/a/ACg8ocLUSk3LvcMA4oS8em6SmAfGUSNsMjhJ7XTyX0MkTxPr0XfkylqV=s96-c} @ http://localhost:3000/static/js/bundle.js:641
+[   20099ms] [LOG] 0 @ http://localhost:3000/static/js/bundle.js:788
+[   20099ms] [LOG] 0 @ http://localhost:3000/static/js/bundle.js:805
+[   20099ms] [LOG] url("") @ http://localhost:3000/static/js/bundle.js:820
+[   20100ms] [LOG] {name: Girinath Ravichandran, email: girinath19@gmail.com, picture: https://lh3.googleusercontent.com/a/ACg8ocLUSk3LvcMA4oS8em6SmAfGUSNsMjhJ7XTyX0MkTxPr0XfkylqV=s96-c} @ http://localhost:3000/static/js/bundle.js:641
+[   20101ms] [LOG] 0 @ http://localhost:3000/static/js/bundle.js:788
+[   20101ms] [LOG] 0 @ http://localhost:3000/static/js/bundle.js:805
+[   20101ms] [LOG] url("") @ http://localhost:3000/static/js/bundle.js:820
+[   20125ms] [LOG] url("https://platovideo.z13.web.core.windows.net/brightResized.png") @ http://localhost:3000/static/js/bundle.js:820
+[   22614ms] [LOG] Checking value: 4 @ http://localhost:3000/static/js/bundle.js:58291
+[   23112ms] [LOG] Checking value: 4 @ http://localhost:3000/static/js/bundle.js:58291
+[   23618ms] [LOG] Checking value: 4 @ http://localhost:3000/static/js/bundle.js:58291
+[   24112ms] [LOG] Checking value: 2 @ http://localhost:3000/static/js/bundle.js:58291
+[   24612ms] [LOG] Checking value: 2 @ http://localhost:3000/static/js/bundle.js:58291
+[   25115ms] [LOG] Checking value: 2 @ http://localhost:3000/static/js/bundle.js:58291
+[   25612ms] [LOG] Checking value: 2 @ http://localhost:3000/static/js/bundle.js:58291
+[   26115ms] [LOG] Checking value: 0 @ http://localhost:3000/static/js/bundle.js:58291
+[  430809ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5001/Transcript/GenerateImage?prompt=Newton%27s%20first%20law%20of%20motion:0
+[  430810ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:5001/Transcript/GetTranscript?query=Newton%27s%20first%20law%20of%20motion:0

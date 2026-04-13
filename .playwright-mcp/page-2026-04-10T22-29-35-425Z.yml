@@ -1,0 +1,22 @@
+- generic [ref=e33]:
+  - generic [ref=e34]:
+    - heading "PLATO" [level=1] [ref=e35]
+    - generic [ref=e36]:
+      - img "user image" [ref=e37]
+      - button "Sign out" [ref=e38] [cursor=pointer]:
+        - img [ref=e39]
+  - generic [ref=e42]:
+    - button "☰" [ref=e43] [cursor=pointer]
+    - img "Rocket" [ref=e44]
+    - generic [ref=e45]:
+      - generic [ref=e46]:
+        - textbox "Search here..." [ref=e47]: Newton's first law of motion
+        - button "🔍" [active] [ref=e48] [cursor=pointer]
+      - generic [ref=e65]: Newton's first law of motion
+      - generic [ref=e49]:
+        - button "Pause" [ref=e50] [cursor=pointer]:
+          - img [ref=e51]
+        - button "Play" [ref=e54] [cursor=pointer]:
+          - img [ref=e55]
+        - button "Restart" [ref=e57] [cursor=pointer]:
+          - img [ref=e58]
