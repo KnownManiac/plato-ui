@@ -130,11 +130,19 @@ const Welcome = ({ profile, logOut, onComplete }) => {
           setAvatarLoadingProgress(Math.min(100, Math.round(ev.loaded / ev.total * 100)));
       });
 
+      // Warm, upbeat mood throughout the welcome flow
+      head.setMood('happy');
+
       setAvatarLoading(false);
 
-      // Step 1: Intro
+      // Step 1: Intro — ✋ triggers a wave gesture at the greeting
       setStep("intro");
-      await head.speakText(INTRO_TEXT);
+      await head.speakText(
+        "Hi ✋! I am Lara, your personal tutor. We're gonna be great friends 👌. " +
+        "I want to give you the best education possible. I'm going to help you learn whatever you want — " +
+        "from space science to plants to the rules of an unknown sport. " +
+        "And it's going to be a fun ride. I look forward to getting to know you. Are you ready to start?"
+      );
 
       // Step 2: Ask for nickname
       setStep("nickname");
@@ -166,17 +174,17 @@ const Welcome = ({ profile, logOut, onComplete }) => {
 
   const handleNickname = () => {
     if (!nickname.trim()) return;
-    advance("age", `${nickname.trim()}! What a great name. How old are you?`);
+    advance("age", `${nickname.trim()} 👌! What a great name. How old are you?`);
   };
 
   const handleAge = () => {
     if (!age) return;
-    advance("grade", `${age} years old — perfect! What grade are you in?`);
+    advance("grade", `${age} years old 👍 — perfect! What grade are you in?`);
   };
 
   const handleGrade = () => {
     if (!grade) return;
-    advance("country", `${grade}, love it! And where are you from?`);
+    advance("country", `${grade} — love it! And where are you from?`);
   };
 
   const handleCountry = async () => {
@@ -186,7 +194,7 @@ const Welcome = ({ profile, logOut, onComplete }) => {
     setInputVisible(false);
     if (headRef.current) {
       await headRef.current.speakText(
-        `${country}! Wonderful. I'm so excited to be your tutor, ${nickname.trim()}. Let's go!`
+        `${country} 🙏! Wonderful. I'm so excited to be your tutor, ${nickname.trim()}. Let's go ✋!`
       );
     }
     onComplete(userData);

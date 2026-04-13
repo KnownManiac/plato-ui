@@ -71,6 +71,7 @@ const Home = ({profile, logOut}) => {
   const pausedRef = useRef(false); // Create a ref for `paused`
   const resumedRef = useRef(0); // Create a ref for `paused`
   const resumedRefDoubt = useRef(0); // Create a ref for `paused`
+  const animWaitingSpokenRef = useRef(false);
   let defaultBackgroundUrl = "https://platovideo.z13.web.core.windows.net/brightResized.png";
   //let baseApiUrl = "http://localhost:5001/";
   let baseApiUrl = "http://localhost:5001/";
@@ -231,6 +232,24 @@ const Home = ({profile, logOut}) => {
     // nodeSpeak.addEventListener('click', clickFunc );
     // document.addEventListener("visibilitychange", visibilityFunc);
   }, [screenplay, resumed, retriggerScreenplay]);
+
+  // When paused on a manim slide whose video isn't ready yet, have the avatar
+  // say the waiting message exactly once, then reset when the slide changes.
+  useEffect(() => {
+    if (!screenplay || currentLine < 0 || !talkingHead || !imageOrVideoOrQuizOnScreen) return;
+    const line = screenplay[currentLine];
+    if (line?.module === "manim" && (!line?.url || !line.url.toLowerCase().includes('.mp4'))) {
+      if (!animWaitingSpokenRef.current) {
+        animWaitingSpokenRef.current = true;
+        talkingHead.speakText(
+          "Animation still generating. Take a sip of water meanwhile and take a deep breath."
+        );
+      }
+    } else {
+      animWaitingSpokenRef.current = false;
+    }
+  }, [currentLine, screenplay, talkingHead, imageOrVideoOrQuizOnScreen]);
+
   // Load the avatar 3D model using GLTFLoader
 
   useEffect(() => {   
@@ -967,6 +986,29 @@ const Home = ({profile, logOut}) => {
             <VideoPlayer url={line.url} playVideoTrigger={playVideo} />
           );
         case "manim":
+          if (!line.url || !line.url.toLowerCase().includes('.mp4')) {
+            return (
+              <div style={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "14px",
+                padding: "32px 40px",
+                borderRadius: "16px",
+                background: "rgba(255,255,255,0.07)",
+                backdropFilter: "blur(10px)",
+                border: "1px solid rgba(255,255,255,0.12)",
+                color: "rgba(255,255,255,0.75)",
+                fontSize: "13px",
+                letterSpacing: "1.5px",
+                textTransform: "uppercase",
+              }}>
+                <div className="plato-ring" />
+                Animation still generating…
+              </div>
+            );
+          }
           return (
             // <iframe
             //   width="500px"
