@@ -18,6 +18,7 @@ import { section, text } from "framer-motion/client";
 import ImageViewer from "../image-viewer/image-viewer";
 import VideoPlayer from "../video-viewer/video-player";
 import QuizApp from "../quizapp/quiz-app";
+import InteractiveQuestion from "../interactivequestion/interactive-question";
 import Mp4Player from "../video-viewer/mp4-player";
 import Rocket from "../rocket/rocket";
 import { Pause, Play, RotateCcw, Check, X, ArrowRight, LogOut } from "lucide-react";
@@ -61,6 +62,7 @@ const Home = ({profile, logOut}) => {
   const [timeSentence, setTimeSentence] = useState();
   const [correctAnswer, setCorrectAnswer] = useState(false);
   const [incorrectAnswer, setIncorrectAnswer] = useState(false);
+  const [interactiveQuestionAnswered, setInteractiveQuestionAnswered] = useState(false);
   const [playVideo, setPlayVideo] = useState(false);
   const [rocket, showRocket] = useState(true);
   const [email, setEmail] = useState("");
@@ -180,8 +182,11 @@ const Home = ({profile, logOut}) => {
             let totalTime = await talkingHead.speakText( text );
             setTimeSentence(totalTime);
             console.log("time: " + totalTime);
-            if((sentence.module == "start" || sentence.module == "image" || sentence.module == "genimage" || sentence.module == "video" || sentence.module == "manim" || sentence.module == "quiz" || sentence.module == "recommendation") && (resumedRef.current == 2 || resumedRef.current == 0)){
+            if((sentence.module == "start" || sentence.module == "image" || sentence.module == "genimage" || sentence.module == "video" || sentence.module == "manim" || sentence.module == "quiz" || sentence.module == "recommendation" || sentence.module == "interactivequestion") && (resumedRef.current == 2 || resumedRef.current == 0)){
                setImageOrVideoOrQuizOnScreen(true);
+               if(sentence.module == "interactivequestion"){
+                setInteractiveQuestionAnswered(false);
+               }
                if(sentence.module == "video"){
                 setPlayVideo(true);
                }
@@ -792,26 +797,46 @@ const Home = ({profile, logOut}) => {
       fetchData(doubtQuery);
   }, [doubtQuery]); // Empty dependency array to run only once on component mount
 
-  const triggerAvatarCorrect = () => {
-    setCorrectAnswer(true);
+  const handleInteractiveQuestionAnswered = (isCorrect) => {
+    setInteractiveQuestionAnswered(true);
+    const nextIndex = currentLine + 1;
+    if (screenplay && screenplay[nextIndex] && screenplay[nextIndex].module === "avatar") {
+      const prefix = "Great, now that you understood this, ";
+      setScreenplay(screenplay.map((item, idx) =>
+        idx === nextIndex ? { ...item, text: prefix + item.text } : item
+      ));
+    }
+  };
+
+  const triggerAvatarCorrect = (explanation) => {
+    setCorrectAnswer(explanation || true);
   }
-  
+
   const triggerAvatarIncorrect = () => {
     setIncorrectAnswer(true);
   }
 
-  useEffect(() => {  
-    const speakAvatarCorrect = async () => {  
+  const [revealAnswer, setRevealAnswer] = useState({ answer: "", explanation: "" });
+
+  const triggerAvatarRevealAnswer = (answer, explanation) => {
+    setRevealAnswer({ answer, explanation });
+  }
+
+  useEffect(() => {
+    const speakAvatarCorrect = async () => {
     if(screenplay && correctAnswer){
-      await talkingHead.speakText( "Great job! You got it right!" );
+      const text = typeof correctAnswer === "string" && correctAnswer.length > 0
+        ? correctAnswer
+        : "Great job! You got it right!";
+      await talkingHead.speakText(text);
       setCorrectAnswer(false);
     }
     }
     speakAvatarCorrect();
   }, [correctAnswer]);
 
-  useEffect(() => {  
-    const speakAvatarCorrect = async () => {  
+  useEffect(() => {
+    const speakAvatarCorrect = async () => {
     if(screenplay && incorrectAnswer){
       await talkingHead.speakText( "Oops, that's not right, but you can do this, try again!" );
       setIncorrectAnswer(false);
@@ -819,6 +844,19 @@ const Home = ({profile, logOut}) => {
     }
     speakAvatarCorrect();
   }, [incorrectAnswer]);
+
+  useEffect(() => {
+    const speakRevealAnswer = async () => {
+      if (screenplay && revealAnswer.answer) {
+        const text = revealAnswer.explanation && revealAnswer.explanation.length > 0
+          ? revealAnswer.explanation
+          : `That's okay, the right answer is ${revealAnswer.answer}`;
+        await talkingHead.speakText(text);
+        setRevealAnswer({ answer: "", explanation: "" });
+      }
+    };
+    speakRevealAnswer();
+  }, [revealAnswer]);
 
   const handleSpeakSentence = (sentence) => {
     setHighlightedSentence(sentence);
@@ -1060,6 +1098,17 @@ const Home = ({profile, logOut}) => {
             // ></iframe>
             <QuizApp questionProp={line.question} answerProp={line.answer} optionsProp={options} triggerAvatarCorrect={triggerAvatarCorrect} triggerAvatarIncorrect={triggerAvatarIncorrect}/>
           );
+        case "interactivequestion":
+          return (
+            <InteractiveQuestion
+              questionProp={line.question || line.text}
+              answerProp={line.url}
+              topicProp={query}
+              triggerAvatarCorrect={triggerAvatarCorrect}
+              triggerAvatarRevealAnswer={triggerAvatarRevealAnswer}
+              onAnswered={handleInteractiveQuestionAnswered}
+            />
+          );
         case "recommendation":
           var options = line.options.split(";");
           var backgroundUrls = line.url.split(";");
@@ -1208,7 +1257,7 @@ const Home = ({profile, logOut}) => {
             <button style={controlBtnStyle} onClick={triggerPlayAgain} title="Restart">
               <RotateCcw size={18} />
             </button>
-            {imageOrVideoOrQuizOnScreen && (
+            {imageOrVideoOrQuizOnScreen && (screenplay?.[currentLine]?.module !== "interactivequestion" || interactiveQuestionAnswered) && (
               <button style={{...controlBtnStyle, background:"rgba(99,179,237,0.35)"}} className="btn-pulse" onClick={triggerContinue} title="Continue">
                 <ArrowRight size={18} />
               </button>
