@@ -26,32 +26,63 @@ const Whiteboard = ({ highlightedSentence, content, isFormula, imageUrls, videoU
 
     if(displayText){
       const PAD = 32;
-      const textbox = new fabric.Textbox(displayText, {
-        left: PAD,
-        right: PAD,
-        top: PAD,
-        width: CANVAS_W - PAD * 3,
-        fontSize: 20,
-        fill: "#1a1a2e",
-        fontFamily: "Inter, system-ui, sans-serif",
-        fontWeight: "500",
-        textAlign: "left",
-        lineHeight: 1.65,
-      });
+      const parts = displayText.split("|").map(p => p.trim()).filter(Boolean);
 
-      fabricCanvasRef.current.add(textbox);
-
-      // Render first so Fabric calculates the wrapped text height
-      fabricCanvasRef.current.renderAll();
-
-      // Expand canvas height to fit all text
-      const neededHeight = Math.ceil(textbox.top + textbox.height + PAD);
-      if (neededHeight > 400) {
-        fabricCanvasRef.current.setHeight(neededHeight);
-        fabricCanvasRef.current.renderAll();
+      // Detect optional title prefix
+      let titleText = null;
+      let bulletParts = parts;
+      if (parts.length > 0 && parts[0].toLowerCase().startsWith("title:")) {
+        titleText = parts[0].substring(6).trim();
+        bulletParts = parts.slice(1);
       }
 
-      fabricCanvasRef.current.textObject = textbox;
+      let currentTop = PAD;
+
+      // Render bold title if present
+      if (titleText) {
+        const titlebox = new fabric.Textbox(titleText, {
+          left: PAD,
+          top: currentTop,
+          width: CANVAS_W - PAD * 2,
+          fontSize: 24,
+          fill: "#1a1a2e",
+          fontFamily: "Inter, system-ui, sans-serif",
+          fontWeight: "700",
+          textAlign: "left",
+          lineHeight: 1.4,
+        });
+        fabricCanvasRef.current.add(titlebox);
+        fabricCanvasRef.current.renderAll();
+        currentTop = Math.ceil(titlebox.top + titlebox.height) + 14;
+      }
+
+      // Render bullet points below title (or plain text if single part)
+      if (bulletParts.length > 0) {
+        const formattedText = bulletParts.length > 1
+          ? bulletParts.map(p => `• ${p}`).join("\n")
+          : bulletParts[0];
+        const textbox = new fabric.Textbox(formattedText, {
+          left: PAD,
+          top: currentTop,
+          width: CANVAS_W - PAD * 2,
+          fontSize: 18,
+          fill: "#1a1a2e",
+          fontFamily: "Inter, system-ui, sans-serif",
+          fontWeight: "500",
+          textAlign: "left",
+          lineHeight: 1.65,
+        });
+        fabricCanvasRef.current.add(textbox);
+        fabricCanvasRef.current.renderAll();
+
+        // Expand canvas height to fit all text
+        const neededHeight = Math.ceil(textbox.top + textbox.height + PAD);
+        if (neededHeight > 400) {
+          fabricCanvasRef.current.setHeight(neededHeight);
+          fabricCanvasRef.current.renderAll();
+        }
+        fabricCanvasRef.current.textObject = textbox;
+      }
     }
 
     if (imageUrls) {

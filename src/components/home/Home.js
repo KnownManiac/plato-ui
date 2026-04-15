@@ -193,9 +193,11 @@ const Home = ({profile, logOut}) => {
                if(sentence.module == "image" || sentence.module == "genimage"){
                 setFinishedTalking(true);
                }
-               resumedRef.current = 1;              
-               continue;
-               //triggerPause();
+               // Pause only for interactive modules that require user input
+               if(sentence.module == "quiz" || sentence.module == "interactivequestion"){
+                 resumedRef.current = 1;
+                 continue;
+               }
             }
             // else{
             //   setImageOrVideoOnScreen(false);
@@ -903,22 +905,32 @@ const Home = ({profile, logOut}) => {
     }
   };
 
-  const triggerContinue = () => {
+  // const triggerContinue = () => {
+  //   setPlayVideo(false);
+  //   if(!doubtMode){
+  //     setCurrentLine((currentLine) => currentLine + 1);
+  //     resumedRef.current = 2;
+  //     talkingHead.startSpeaking(true);
+  //     setImageOrVideoOrQuizOnScreen(false);
+  //     setRetriggerScreenplay((retriggerScreenplay) => !retriggerScreenplay);
+  //     //setResumed(true);
+  //   }
+  //   else{
+  //     setCurrentDoubtLine((currentDoubtLine) => currentDoubtLine + 1);
+  //     resumedRefDoubt.current = 2;
+  //     talkingHead.startSpeaking(true);
+  //     setRetriggerDoubtScreenplay((retriggerDoubtScreenplay) => !retriggerDoubtScreenplay);
+  //   }
+  // };
+
+  const jumpToSlide = (index) => {
+    if (!screenplay || !talkingHead || doubtMode) return;
     setPlayVideo(false);
-    if(!doubtMode){
-      setCurrentLine((currentLine) => currentLine + 1);
-      resumedRef.current = 2;
-      talkingHead.startSpeaking(true);
-      setImageOrVideoOrQuizOnScreen(false);
-      setRetriggerScreenplay((retriggerScreenplay) => !retriggerScreenplay);
-      //setResumed(true);
-    }
-    else{
-      setCurrentDoubtLine((currentDoubtLine) => currentDoubtLine + 1);
-      resumedRefDoubt.current = 2;
-      talkingHead.startSpeaking(true);
-      setRetriggerDoubtScreenplay((retriggerDoubtScreenplay) => !retriggerDoubtScreenplay);
-    }
+    setCurrentLine(index);
+    resumedRef.current = 2;
+    talkingHead.startSpeaking(true);
+    setImageOrVideoOrQuizOnScreen(false);
+    setRetriggerScreenplay((retriggerScreenplay) => !retriggerScreenplay);
   };
 
   const triggerHandRaised = () => {
@@ -1257,11 +1269,13 @@ const Home = ({profile, logOut}) => {
             <button style={controlBtnStyle} onClick={triggerPlayAgain} title="Restart">
               <RotateCcw size={18} />
             </button>
+            {/* Continue button — disabled for continuous play
             {imageOrVideoOrQuizOnScreen && (screenplay?.[currentLine]?.module !== "interactivequestion" || interactiveQuestionAnswered) && (
               <button style={{...controlBtnStyle, background:"rgba(99,179,237,0.35)"}} className="btn-pulse" onClick={triggerContinue} title="Continue">
                 <ArrowRight size={18} />
               </button>
             )}
+            */}
             {screenplay && currentLine !== -1 && (
               <RaiseHandButton handRaised={triggerHandRaised} handBroughtDown={triggerHandBroughtDown} raiseHandState={raiseHandStatus}/>
             )}
@@ -1314,8 +1328,48 @@ const Home = ({profile, logOut}) => {
           )}
           <div className="containerRow">
             <div id="avatar"></div>
-            {screenplay && !handRaised && currentLine !== -1 && renderModule(screenplay[currentLine])}
-            {doubtScreenplay && handRaised && currentDoubtLine !== -1 && renderModule(doubtScreenplay[currentDoubtLine])}
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+              {screenplay && !handRaised && currentLine !== -1 && renderModule(screenplay[currentLine])}
+              {doubtScreenplay && handRaised && currentDoubtLine !== -1 && renderModule(doubtScreenplay[currentDoubtLine])}
+
+              {/* Slide navigation dots — below canvas only */}
+              {screenplay && !doubtMode && (
+                <div style={{
+                  display: "flex",
+                  justifyContent: "center",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: "6px",
+                  marginTop: "10px",
+                  width: "520px",
+                }}>
+                  {screenplay.map((_, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => jumpToSlide(idx)}
+                      title={`Slide ${idx + 1}: ${screenplay[idx]?.module}`}
+                      style={{
+                        width: "10px",
+                        height: "10px",
+                        borderRadius: "2px",
+                        border: "none",
+                        cursor: "pointer",
+                        padding: 0,
+                        background: idx === currentLine
+                          ? "rgba(99,179,237,0.95)"
+                          : "rgba(255,255,255,0.25)",
+                        boxShadow: idx === currentLine
+                          ? "0 0 6px rgba(99,179,237,0.7)"
+                          : "none",
+                        transform: idx === currentLine ? "scale(1.3)" : "scale(1)",
+                        transition: "all 0.2s ease",
+                        flexShrink: 0,
+                      }}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
