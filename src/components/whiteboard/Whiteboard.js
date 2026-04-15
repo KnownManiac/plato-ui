@@ -1,13 +1,19 @@
 import React, { useEffect, useRef } from "react";
 import * as fabric from "fabric";
 import { motion } from "framer-motion";
+import { BlockMath } from "react-katex";
+import "katex/dist/katex.min.css";
 
-const Whiteboard = ({ highlightedSentence, imageUrls, videoUrl }) => {
+const Whiteboard = ({ highlightedSentence, content, isFormula, imageUrls, videoUrl }) => {
   const canvasRef = useRef(null);
   const fabricCanvasRef = useRef(null); // Reference for the Fabric.js canvas object
   //az storage blob upload-batch --account-name platostaticstorage --destination '$web' --source ./build --overwrite
 
+  const displayText = content ?? highlightedSentence;
+
   useEffect(() => {
+    if (isFormula) return; // KaTeX handles formula rendering, no Fabric.js needed
+
     // Initialize Fabric.js canvas
     fabricCanvasRef.current = new fabric.Canvas(canvasRef.current, {
       backgroundColor: "#f4f6f9",
@@ -18,9 +24,9 @@ const Whiteboard = ({ highlightedSentence, imageUrls, videoUrl }) => {
     fabricCanvasRef.current.setWidth(CANVAS_W);
     fabricCanvasRef.current.setHeight(400); // initial height, grows below if needed
 
-    if(highlightedSentence){
+    if(displayText){
       const PAD = 32;
-      const textbox = new fabric.Textbox(highlightedSentence, {
+      const textbox = new fabric.Textbox(displayText, {
         left: PAD,
         right: PAD,
         top: PAD,
@@ -57,7 +63,7 @@ const Whiteboard = ({ highlightedSentence, imageUrls, videoUrl }) => {
           scaleX: 0.5, // Scale the image
           scaleY: 0.3,
         });
-  
+
         fabricCanvasRef.current.add(img);
       },  { crossOrigin: "anonymous" });
       // Add image object
@@ -68,12 +74,12 @@ const Whiteboard = ({ highlightedSentence, imageUrls, videoUrl }) => {
           scaleX: 0.5, // Scale the image
           scaleY: 0.3,
         });
-  
+
         fabricCanvasRef.current.add(img);
       }, { crossOrigin: "anonymous" });
     }
-  
-    
+
+
     fabricCanvasRef.current.renderAll();
 
     // Cleanup function to dispose of Fabric.js canvas
@@ -83,33 +89,49 @@ const Whiteboard = ({ highlightedSentence, imageUrls, videoUrl }) => {
         fabricCanvasRef.current = null;
       }
     };
-  }, [highlightedSentence]);
+  }, [displayText, isFormula]);
 
-  // useEffect(() => {
-  //   if (fabricCanvasRef.current && fabricCanvasRef.current.textObject) {
-  //     // Update the text on the canvas dynamically
-  //     fabricCanvasRef.current.textObject.text = highlightedSentence;
-  //     fabricCanvasRef.current.renderAll();
-  //   }
-  // }, [highlightedSentence]);
+  const containerStyle = {
+    borderRadius: "16px",
+    overflow: "hidden",
+    boxShadow: "0 8px 32px rgba(0,0,0,0.35)",
+    background: "rgba(255,255,255,0.04)",
+    backdropFilter: "blur(8px)",
+    border: "1px solid rgba(255,255,255,0.1)",
+    display: "inline-block",
+    width: "520px",
+    flexShrink: 0,
+    verticalAlign: "top",
+    height: "400px"
+  };
+
+  if (isFormula) {
+    return (
+      <div style={{ ...containerStyle, lineHeight: "normal", background: "#f4f6f9" }}>
+        <motion.div
+          key={displayText}
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -16 }}
+          transition={{ duration: 0.4, ease: "easeOut" }}
+          style={{
+            height: "400px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "32px",
+          }}
+        >
+          <BlockMath math={displayText || ""} />
+        </motion.div>
+      </div>
+    );
+  }
 
   return (
-    <div style={{
-      borderRadius: "16px",
-      overflow: "hidden",
-      boxShadow: "0 8px 32px rgba(0,0,0,0.35)",
-      background: "rgba(255,255,255,0.04)",
-      backdropFilter: "blur(8px)",
-      border: "1px solid rgba(255,255,255,0.1)",
-      display: "inline-block",
-      width: "520px",
-      flexShrink: 0,
-      lineHeight: 0,
-      verticalAlign: "top",
-      height: "400px"
-    }}>
+    <div style={{ ...containerStyle, lineHeight: 0 }}>
       <motion.div
-        key={highlightedSentence}
+        key={displayText}
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -16 }}
