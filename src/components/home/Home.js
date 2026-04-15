@@ -1023,7 +1023,7 @@ const Home = ({profile, logOut}) => {
         case "end":
           return <Whiteboard highlightedSentence={"Thank you for watching"} />;
         case "avatar":
-          return <Whiteboard content={line.url} isFormula={line.formula === true} />;
+          return <Whiteboard content={line.url} />;
         case "image":
           //return <Whiteboard imageUrls={line.url} />;
           return (

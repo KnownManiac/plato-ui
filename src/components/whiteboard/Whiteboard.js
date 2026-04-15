@@ -4,15 +4,23 @@ import { motion } from "framer-motion";
 import { BlockMath } from "react-katex";
 import "katex/dist/katex.min.css";
 
-const Whiteboard = ({ highlightedSentence, content, isFormula, imageUrls, videoUrl }) => {
+const Whiteboard = ({ highlightedSentence, content, imageUrls, videoUrl }) => {
   const canvasRef = useRef(null);
   const fabricCanvasRef = useRef(null); // Reference for the Fabric.js canvas object
   //az storage blob upload-batch --account-name platostaticstorage --destination '$web' --source ./build --overwrite
 
   const displayText = content ?? highlightedSentence;
 
+  // Parse parts once — used by both paths
+  const parts = displayText
+    ? displayText.split("|").map(p => p.trim()).filter(Boolean)
+    : [];
+
+  // If any part has a formula: prefix, use the HTML/KaTeX render path
+  const hasMixedContent = parts.some(p => p.toLowerCase().startsWith("formula:"));
+
   useEffect(() => {
-    if (isFormula) return; // KaTeX handles formula rendering, no Fabric.js needed
+    if (hasMixedContent) return; // HTML path handles mixed/formula content
 
     // Initialize Fabric.js canvas
     fabricCanvasRef.current = new fabric.Canvas(canvasRef.current, {
@@ -26,7 +34,6 @@ const Whiteboard = ({ highlightedSentence, content, isFormula, imageUrls, videoU
 
     if(displayText){
       const PAD = 32;
-      const parts = displayText.split("|").map(p => p.trim()).filter(Boolean);
 
       // Detect optional title prefix
       let titleText = null;
@@ -120,7 +127,7 @@ const Whiteboard = ({ highlightedSentence, content, isFormula, imageUrls, videoU
         fabricCanvasRef.current = null;
       }
     };
-  }, [displayText, isFormula]);
+  }, [displayText, hasMixedContent]);
 
   const containerStyle = {
     borderRadius: "16px",
@@ -136,24 +143,52 @@ const Whiteboard = ({ highlightedSentence, content, isFormula, imageUrls, videoU
     height: "400px"
   };
 
-  if (isFormula) {
+  // Mixed content (has formula: items) → HTML/KaTeX render path
+  if (hasMixedContent) {
     return (
-      <div style={{ ...containerStyle, lineHeight: "normal", background: "#f4f6f9" }}>
+      <div style={{ ...containerStyle, lineHeight: "normal", background: "#f4f6f9", overflowY: "auto" }}>
         <motion.div
           key={displayText}
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -16 }}
           transition={{ duration: 0.4, ease: "easeOut" }}
-          style={{
-            height: "400px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: "32px",
-          }}
+          style={{ padding: "28px 32px", display: "flex", flexDirection: "column", gap: "12px" }}
         >
-          <BlockMath math={displayText || ""} />
+          {parts.map((part, idx) => {
+            if (part.toLowerCase().startsWith("title:")) {
+              return (
+                <div key={idx} style={{
+                  fontSize: "22px",
+                  fontWeight: "700",
+                  color: "#1a1a2e",
+                  fontFamily: "Inter, system-ui, sans-serif",
+                  lineHeight: 1.3,
+                  marginBottom: "4px",
+                }}>
+                  {part.substring(6).trim()}
+                </div>
+              );
+            }
+            if (part.toLowerCase().startsWith("formula:")) {
+              return (
+                <div key={idx} style={{ display: "flex", justifyContent: "center" }}>
+                  <BlockMath math={part.substring(8).trim()} />
+                </div>
+              );
+            }
+            return (
+              <div key={idx} style={{
+                fontSize: "17px",
+                color: "#1a1a2e",
+                fontFamily: "Inter, system-ui, sans-serif",
+                fontWeight: "500",
+                lineHeight: 1.6,
+              }}>
+                • {part}
+              </div>
+            );
+          })}
         </motion.div>
       </div>
     );
