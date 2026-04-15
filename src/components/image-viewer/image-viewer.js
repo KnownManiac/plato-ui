@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from "react";
 import "./ImageViewer.css"; // Add CSS for styling
 
-const ImageViewer = ({ imageUrl, finishedTalking, setFinishedTalking }) => {
+const ImageViewer = ({ imageUrl, finishedTalking, setFinishedTalking, onClose }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const openModal = () => setIsModalOpen(true);
-  const closeModal = () => setIsModalOpen(false);
+  const closeModal = () => {
+    setIsModalOpen(false);
+    if (onClose) onClose();
+  };
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -15,12 +18,11 @@ const ImageViewer = ({ imageUrl, finishedTalking, setFinishedTalking }) => {
     return () => clearTimeout(timer); // Cleanup timeout on unmount
   }, [imageUrl]);
 
-  useEffect(()=>{
-    if(finishedTalking){
-      setIsModalOpen(false);
-      const timer = setTimeout(() => { // Open modal after 1 second
-      }, 1000);
-      setFinishedTalking(false);
+  // Auto-close once avatar finishes speaking, then advance slide via onClose
+  useEffect(() => {
+    if (finishedTalking) {
+      closeModal();
+      if (setFinishedTalking) setFinishedTalking(false);
     }
   }, [finishedTalking]);
 

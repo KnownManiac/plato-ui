@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import "./VideoPlayer.css";
 
-const VideoPlayer = ({ url, playVideoTrigger }) => {
+const VideoPlayer = ({ url, playVideoTrigger, onClose }) => {
   const iframeRef = useRef(null);
   const [player, setPlayer] = useState(null);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -48,6 +48,7 @@ const VideoPlayer = ({ url, playVideoTrigger }) => {
 
   const collapse = () => {
     setIsExpanded(false);
+    if (onClose) onClose();
   };
 
   return (

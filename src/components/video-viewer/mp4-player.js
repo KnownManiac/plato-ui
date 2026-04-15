@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import "./VideoPlayer.css";
 
-const Mp4Player = ({ url }) => {
+const Mp4Player = ({ url, onClose }) => {
     var [urlState, setUrlState] = useState("https://platovideo.blob.core.windows.net/manim/" + url);
     var [isExpanded, setIsExpanded] = useState(false);
     useEffect(() =>  {
@@ -15,6 +15,7 @@ const Mp4Player = ({ url }) => {
 
     const handleVideoEnd = () => {
         setIsExpanded(false);
+        if (onClose) onClose();
       };
       
     return ( urlState &&

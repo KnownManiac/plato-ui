@@ -190,11 +190,14 @@ const Home = ({profile, logOut}) => {
                if(sentence.module == "video"){
                 setPlayVideo(true);
                }
+               // Auto-close images once speaking is done
                if(sentence.module == "image" || sentence.module == "genimage"){
-                setFinishedTalking(true);
+                 setFinishedTalking(true);
                }
-               // Pause only for interactive modules that require user input
-               if(sentence.module == "quiz" || sentence.module == "interactivequestion"){
+               // Pause for interactive modules and media — advance is triggered by modal close
+               if(sentence.module == "quiz" || sentence.module == "interactivequestion" ||
+                  sentence.module == "manim" || sentence.module == "video" ||
+                  sentence.module == "image" || sentence.module == "genimage"){
                  resumedRef.current = 1;
                  continue;
                }
@@ -905,23 +908,22 @@ const Home = ({profile, logOut}) => {
     }
   };
 
-  // const triggerContinue = () => {
-  //   setPlayVideo(false);
-  //   if(!doubtMode){
-  //     setCurrentLine((currentLine) => currentLine + 1);
-  //     resumedRef.current = 2;
-  //     talkingHead.startSpeaking(true);
-  //     setImageOrVideoOrQuizOnScreen(false);
-  //     setRetriggerScreenplay((retriggerScreenplay) => !retriggerScreenplay);
-  //     //setResumed(true);
-  //   }
-  //   else{
-  //     setCurrentDoubtLine((currentDoubtLine) => currentDoubtLine + 1);
-  //     resumedRefDoubt.current = 2;
-  //     talkingHead.startSpeaking(true);
-  //     setRetriggerDoubtScreenplay((retriggerDoubtScreenplay) => !retriggerDoubtScreenplay);
-  //   }
-  // };
+  const triggerContinue = () => {
+    setPlayVideo(false);
+    if(!doubtMode){
+      setCurrentLine((currentLine) => currentLine + 1);
+      resumedRef.current = 2;
+      talkingHead.startSpeaking(true);
+      setImageOrVideoOrQuizOnScreen(false);
+      setRetriggerScreenplay((retriggerScreenplay) => !retriggerScreenplay);
+    }
+    else{
+      setCurrentDoubtLine((currentDoubtLine) => currentDoubtLine + 1);
+      resumedRefDoubt.current = 2;
+      talkingHead.startSpeaking(true);
+      setRetriggerDoubtScreenplay((retriggerDoubtScreenplay) => !retriggerDoubtScreenplay);
+    }
+  };
 
   const jumpToSlide = (index) => {
     if (!screenplay || !talkingHead || doubtMode) return;
@@ -1031,13 +1033,13 @@ const Home = ({profile, logOut}) => {
             {/* <img src={line.url[0]} alt="Visual" style={{ width: "250px", height: "250px" }} />
             <br/>
             <img src={line.url[1]} alt="Visual" style={{ width: "250px", height: "250px" }} /> */}
-            <ImageViewer imageUrl={line.url} finishedTalking={finishedTalking} setFinishedTalking={setFinishedTalking}/>
+            <ImageViewer imageUrl={line.url} finishedTalking={finishedTalking} setFinishedTalking={setFinishedTalking} onClose={triggerContinue}/>
             </div>
             );
         case "genimage":
           return (
             <div>
-              <ImageViewer imageUrl={line.url} finishedTalking={finishedTalking} setFinishedTalking={setFinishedTalking}/>
+              <ImageViewer imageUrl={line.url} finishedTalking={finishedTalking} setFinishedTalking={setFinishedTalking} onClose={triggerContinue}/>
             </div>
           );
         case "video":
@@ -1050,7 +1052,7 @@ const Home = ({profile, logOut}) => {
             //   frameBorder="0"
             //   allowFullScreen
             // ></iframe>
-            <VideoPlayer url={line.url} playVideoTrigger={playVideo} />
+            <VideoPlayer url={line.url} playVideoTrigger={playVideo} onClose={triggerContinue}/>
           );
         case "manim":
           if (!line.url || !line.url.toLowerCase().includes('.mp4')) {
@@ -1085,7 +1087,7 @@ const Home = ({profile, logOut}) => {
             //   frameBorder="0"
             //   allowFullScreen
             // ></iframe>
-            <Mp4Player url={line.url} />
+            <Mp4Player url={line.url} onClose={triggerContinue}/>
           );
         case "image":
           //return <Whiteboard imageUrls={line.url} />;
@@ -1269,13 +1271,14 @@ const Home = ({profile, logOut}) => {
             <button style={controlBtnStyle} onClick={triggerPlayAgain} title="Restart">
               <RotateCcw size={18} />
             </button>
-            {/* Continue button — disabled for continuous play
-            {imageOrVideoOrQuizOnScreen && (screenplay?.[currentLine]?.module !== "interactivequestion" || interactiveQuestionAnswered) && (
+            {/* Continue button — only for quiz and interactivequestion */}
+            {imageOrVideoOrQuizOnScreen &&
+             (screenplay?.[currentLine]?.module === "quiz" || screenplay?.[currentLine]?.module === "interactivequestion") &&
+             (screenplay?.[currentLine]?.module !== "interactivequestion" || interactiveQuestionAnswered) && (
               <button style={{...controlBtnStyle, background:"rgba(99,179,237,0.35)"}} className="btn-pulse" onClick={triggerContinue} title="Continue">
                 <ArrowRight size={18} />
               </button>
             )}
-            */}
             {screenplay && currentLine !== -1 && (
               <RaiseHandButton handRaised={triggerHandRaised} handBroughtDown={triggerHandBroughtDown} raiseHandState={raiseHandStatus}/>
             )}
