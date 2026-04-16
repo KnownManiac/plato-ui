@@ -1,0 +1,7 @@
+- generic [ref=e5]:
+  - img "Rocket" [ref=e6]
+  - generic [ref=e7]:
+    - heading "PLATO" [level=1] [ref=e8]
+    - heading "YOUR ONLY VIRTUAL TUTOR" [level=4] [ref=e9]
+    - heading "INSTANT • INTERACTIVE • IMMERSIVE • PERSONALIZED" [level=3] [ref=e11]
+    - paragraph [ref=e14]: AVATAR 0% LOADED

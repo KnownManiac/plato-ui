@@ -1,0 +1,11 @@
+- generic [ref=e5]:
+  - img "Rocket" [ref=e6]
+  - generic [ref=e7]:
+    - heading "PLATO" [level=1] [ref=e8]
+    - heading "YOUR ONLY VIRTUAL TUTOR" [level=4] [ref=e9]
+    - iframe [active] [ref=e20]:
+      - button "Sign in with Google. Opens in new tab" [active] [ref=f1e3] [cursor=pointer]:
+        - generic [ref=f1e5]:
+          - img [ref=f1e7]
+          - generic [ref=f1e14]: Sign in with Google
+    - heading "INSTANT • INTERACTIVE • IMMERSIVE • PERSONALIZED" [level=3] [ref=e11]

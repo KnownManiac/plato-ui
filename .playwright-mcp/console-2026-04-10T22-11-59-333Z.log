@@ -1,0 +1,37 @@
+[     914ms] [INFO] %cDownload the React DevTools for a better development experience: https://reactjs.org/link/react-devtools font-weight:bold @ http://localhost:3000/static/js/bundle.js:35544
+[    3768ms] [LOG] ##1 @ http://localhost:3000/static/js/bundle.js:56255
+[   14840ms] [LOG] Checking value: 5 @ http://localhost:3000/static/js/bundle.js:58255
+[   15198ms] [LOG] Checking value: 4 @ http://localhost:3000/static/js/bundle.js:58255
+[   15699ms] [LOG] Checking value: 4 @ http://localhost:3000/static/js/bundle.js:58255
+[   16197ms] [LOG] Checking value: 4 @ http://localhost:3000/static/js/bundle.js:58255
+[   16698ms] [LOG] Checking value: 4 @ http://localhost:3000/static/js/bundle.js:58255
+[   17199ms] [LOG] Checking value: 2 @ http://localhost:3000/static/js/bundle.js:58255
+[   17698ms] [LOG] Checking value: 2 @ http://localhost:3000/static/js/bundle.js:58255
+[   18197ms] [LOG] Checking value: 2 @ http://localhost:3000/static/js/bundle.js:58255
+[   18698ms] [LOG] Checking value: 2 @ http://localhost:3000/static/js/bundle.js:58255
+[   19199ms] [LOG] Checking value: 2 @ http://localhost:3000/static/js/bundle.js:58255
+[   19698ms] [LOG] Checking value: 0 @ http://localhost:3000/static/js/bundle.js:58255
+[  124649ms] [ERROR] Cross-Origin-Opener-Policy policy would block the window.postMessage call. @ https://accounts.google.com/gsi/client:378
+[  124649ms] [ERROR] Cross-Origin-Opener-Policy policy would block the window.postMessage call. @ https://accounts.google.com/gsi/client:378
+[  124660ms] [LOG] Google Response: {credential: eyJhbGciOiJSUzI1NiIsImtpZCI6ImIzZDk1Yjk1ZmE0OGQxOD…nBKv2sqGCrr4wlXAg0MQtZnd72kNqGCRUzVHi_Gf5-StAvteA, clientId: 356633912313-ic5jtfhoe6ga54v8j5r74iue05s0avun.apps.googleusercontent.com, select_by: btn} @ http://localhost:3000/static/js/bundle.js:2169
+[  124671ms] [LOG] Decoded User: {iss: https://accounts.google.com, azp: 356633912313-ic5jtfhoe6ga54v8j5r74iue05s0avun.apps.googleusercontent.com, aud: 356633912313-ic5jtfhoe6ga54v8j5r74iue05s0avun.apps.googleusercontent.com, sub: 111787618321077697724, email: girinath19@gmail.com} @ http://localhost:3000/static/js/bundle.js:2175
+[  128212ms] [LOG] ##1 @ http://localhost:3000/static/js/bundle.js:56255
+[  128214ms] [LOG] {name: Girinath Ravichandran, email: girinath19@gmail.com, picture: https://lh3.googleusercontent.com/a/ACg8ocLUSk3LvcMA4oS8em6SmAfGUSNsMjhJ7XTyX0MkTxPr0XfkylqV=s96-c} @ http://localhost:3000/static/js/bundle.js:641
+[  128215ms] [LOG] 0 @ http://localhost:3000/static/js/bundle.js:788
+[  128215ms] [LOG] 0 @ http://localhost:3000/static/js/bundle.js:805
+[  128215ms] [LOG] url("") @ http://localhost:3000/static/js/bundle.js:820
+[  128217ms] [LOG] {name: Girinath Ravichandran, email: girinath19@gmail.com, picture: https://lh3.googleusercontent.com/a/ACg8ocLUSk3LvcMA4oS8em6SmAfGUSNsMjhJ7XTyX0MkTxPr0XfkylqV=s96-c} @ http://localhost:3000/static/js/bundle.js:641
+[  128217ms] [LOG] 0 @ http://localhost:3000/static/js/bundle.js:788
+[  128217ms] [LOG] 0 @ http://localhost:3000/static/js/bundle.js:805
+[  128217ms] [LOG] url("") @ http://localhost:3000/static/js/bundle.js:820
+[  128400ms] [LOG] url("https://platovideo.z13.web.core.windows.net/brightResized.png") @ http://localhost:3000/static/js/bundle.js:820
+[  130255ms] [LOG] Checking value: 4 @ http://localhost:3000/static/js/bundle.js:58255
+[  130755ms] [LOG] Checking value: 4 @ http://localhost:3000/static/js/bundle.js:58255
+[  131255ms] [LOG] Checking value: 4 @ http://localhost:3000/static/js/bundle.js:58255
+[  132629ms] [LOG] Checking value: 3 @ http://localhost:3000/static/js/bundle.js:58255
+[  132755ms] [LOG] Checking value: 2 @ http://localhost:3000/static/js/bundle.js:58255
+[  133255ms] [LOG] Checking value: 2 @ http://localhost:3000/static/js/bundle.js:58255
+[  133755ms] [LOG] Checking value: 2 @ http://localhost:3000/static/js/bundle.js:58255
+[  134255ms] [LOG] Checking value: 2 @ http://localhost:3000/static/js/bundle.js:58255
+[  134755ms] [LOG] Checking value: 1 @ http://localhost:3000/static/js/bundle.js:58255
+[  135254ms] [LOG] Checking value: 0 @ http://localhost:3000/static/js/bundle.js:58255
