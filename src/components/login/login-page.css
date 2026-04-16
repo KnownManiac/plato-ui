@@ -36,3 +36,186 @@
   .btn-pulse {
     animation: btn-pulse 1.6s ease-in-out infinite;
   }
+
+/* ─── Portal overlay ─────────────────────────────────────────────────────── */
+
+.portal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at center,
+    rgba(10, 8, 30, 0.92) 0%,
+    rgba(5, 4, 18, 0.97) 60%,
+    rgba(0, 0, 0, 1) 100%
+  );
+  cursor: pointer;
+  animation: portal-fade-in 0.6s ease forwards;
+}
+
+.portal-overlay.portal-closing {
+  animation: portal-fade-out 0.9s ease forwards;
+  pointer-events: none;
+}
+
+/* Burst of light at centre */
+.portal-burst {
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(120, 80, 255, 0.35) 0%, transparent 70%);
+  animation: portal-burst-breathe 3s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.portal-overlay.portal-closing .portal-burst {
+  animation: portal-burst-expand 0.9s ease forwards;
+}
+
+/* Rings */
+.portal-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 1.5px solid rgba(160, 120, 255, 0.45);
+  animation: portal-ring-pulse 3s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.portal-ring-1 {
+  width: 260px;
+  height: 260px;
+  animation-delay: 0s;
+  border-color: rgba(140, 100, 255, 0.55);
+}
+
+.portal-ring-2 {
+  width: 360px;
+  height: 360px;
+  animation-delay: 0.4s;
+  border-color: rgba(120, 80, 255, 0.35);
+}
+
+.portal-ring-3 {
+  width: 470px;
+  height: 470px;
+  animation-delay: 0.8s;
+  border-color: rgba(100, 60, 220, 0.2);
+}
+
+.portal-overlay.portal-closing .portal-ring {
+  animation: portal-ring-expand 0.9s ease forwards;
+}
+
+/* Button */
+.portal-btn {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  border: 2px solid rgba(180, 140, 255, 0.6);
+  background: radial-gradient(circle at center,
+    rgba(100, 60, 200, 0.5) 0%,
+    rgba(60, 30, 140, 0.35) 60%,
+    rgba(20, 10, 60, 0.2) 100%
+  );
+  color: white;
+  cursor: pointer;
+  gap: 6px;
+  box-shadow:
+    0 0 30px rgba(140, 80, 255, 0.4),
+    0 0 60px rgba(100, 50, 200, 0.2),
+    inset 0 0 20px rgba(160, 100, 255, 0.15);
+  animation: portal-btn-float 3s ease-in-out infinite;
+  transition: box-shadow 0.2s;
+}
+
+.portal-btn:hover {
+  box-shadow:
+    0 0 45px rgba(160, 100, 255, 0.7),
+    0 0 90px rgba(120, 60, 220, 0.4),
+    inset 0 0 28px rgba(180, 120, 255, 0.25);
+}
+
+.portal-btn-icon {
+  font-size: 26px;
+  opacity: 0.9;
+  animation: portal-star-spin 8s linear infinite;
+}
+
+.portal-btn-text {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: rgba(220, 190, 255, 0.9);
+}
+
+/* Hint text */
+.portal-hint {
+  position: absolute;
+  bottom: 14%;
+  font-size: 10px;
+  letter-spacing: 3px;
+  font-weight: 500;
+  text-transform: uppercase;
+  color: rgba(200, 170, 255, 0.45);
+  animation: portal-hint-blink 2.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* ─── Keyframes ──────────────────────────────────────────────────────────── */
+
+@keyframes portal-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes portal-fade-out {
+  0%   { opacity: 1; transform: scale(1); }
+  60%  { opacity: 0.6; transform: scale(1.08); }
+  100% { opacity: 0; transform: scale(1.18); }
+}
+
+@keyframes portal-burst-breathe {
+  0%, 100% { transform: scale(1);    opacity: 0.8; }
+  50%       { transform: scale(1.25); opacity: 1;   }
+}
+
+@keyframes portal-burst-expand {
+  0%   { transform: scale(1);   opacity: 1; }
+  100% { transform: scale(8);   opacity: 0; }
+}
+
+@keyframes portal-ring-pulse {
+  0%, 100% { transform: scale(1);    opacity: 0.8; }
+  50%       { transform: scale(1.06); opacity: 0.4; }
+}
+
+@keyframes portal-ring-expand {
+  0%   { transform: scale(1);  opacity: 0.8; }
+  100% { transform: scale(3);  opacity: 0;   }
+}
+
+@keyframes portal-btn-float {
+  0%, 100% { transform: translateY(0px);  }
+  50%       { transform: translateY(-8px); }
+}
+
+@keyframes portal-star-spin {
+  0%   { transform: rotate(0deg);   }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes portal-hint-blink {
+  0%, 100% { opacity: 0.45; }
+  50%       { opacity: 0.15; }
+}

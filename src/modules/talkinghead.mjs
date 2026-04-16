@@ -2687,7 +2687,7 @@ class TalkingHead {
 
     }
 
-    this.speechQueue.push( { break: 1000 } );
+    this.speechQueue.push( { break: 250 } );
 
     // Start speaking (if not already)
     let totalTime = await this.startSpeaking();
@@ -2957,9 +2957,10 @@ class TalkingHead {
 
       // Rescale lipsync and push to queue
       let delay = 0;
-      if ( item.anim ) {
+      if ( item.anim && item.anim.length > 0 ) {
         // Find the lowest negative time point, if any
         delay = Math.abs(Math.max(0, Math.min( ...item.anim.map( x => Math.min(...x.ts) ) ) ) );
+        if ( !isFinite(delay) ) delay = 0;
         item.anim.forEach( x => {
           for(let i=0; i<x.ts.length; i++) {
             x.ts[i] = this.animClock + x.ts[i] + delay;
@@ -2968,7 +2969,7 @@ class TalkingHead {
         });
       }
 
-      // Play, dealy in seconds so pre-animations can be played
+      // Play, delay in seconds so pre-animations can be played
       this.audioSpeechSource.start(delay/1000);
 
     } else {
@@ -2980,12 +2981,11 @@ class TalkingHead {
   waitForVariableToBecomeZero() {
     return new Promise((resolve) => {
       const interval = setInterval(() => {
-        console.log("Checking value:", this.speechQueue.length); // Log current value for debugging
-        if (!this.speechQueue.length) {
-          clearInterval(interval); // Stop checking
-          resolve(); // Resolve the promise
+        if (!this.speechQueue.length && !this.isSpeaking) {
+          clearInterval(interval);
+          resolve();
         }
-      }, 500); // Check every 2 seconds
+      }, 250);
     });
   };
 
@@ -3034,25 +3034,8 @@ class TalkingHead {
 
         // Spoken text
         try {
-          // Convert text to SSML
-          let ssml = "<speak>";
-          line.text.forEach( (x,i) => {
-            // Add mark
-            if (i > 0) {
-              ssml += " <mark name='" + x.mark + "'/>";
-            }
-
-            // Add word
-            ssml += x.word.replaceAll('&','&amp;')
-              .replaceAll('<','&lt;')
-              .replaceAll('>','&gt;')
-              .replaceAll('"','&quot;')
-              .replaceAll('\'','&apos;')
-              .replace(/^\p{Dash_Punctuation}$/ug,'<break time="750ms"/>');
-
-          });
-          ssml += "</speak>";
-
+          // Build plain text from word list
+          const plainText = line.text.map( x => x.word ).join(' ');
 
           const o = {
             method: "POST",
@@ -3060,21 +3043,7 @@ class TalkingHead {
               "Content-Type": "application/json; charset=utf-8"
             },
             body: JSON.stringify({
-              "input": {
-                "ssml": ssml
-              },
-              "voice": {
-                "languageCode": line.lang || this.avatar.ttsLang || this.opt.ttsLang,
-                "name": line.voice || this.avatar.ttsVoice || this.opt.ttsVoice
-              },
-              "audioConfig": {
-                "audioEncoding": this.ttsAudioEncoding,
-                "speakingRate": (line.rate || this.avatar.ttsRate || this.opt.ttsRate) + this.mood.speech.deltaRate,
-                "pitch": (line.pitch || this.avatar.ttsPitch || this.opt.ttsPitch) + this.mood.speech.deltaPitch,
-                "volumeGainDb": (line.volume || this.avatar.ttsVolume || this.opt.ttsVolume) + this.mood.speech.deltaVolume
-              },
-              "enableTimePointing": [ 1 ] // Timepoint information for mark tags
-              //"enableTimePointing": ["SSML_MARK", "TEXT"]
+              "text": plainText
             })
           };
 
@@ -3083,52 +3052,34 @@ class TalkingHead {
             o.headers["Authorization"] = "Bearer " + await this.opt.jwtGet();
           }
 
-          //const res = await fetch( this.opt.ttsEndpoint + (this.opt.ttsApikey ? "?key=" + this.opt.ttsApikey : ''), o);
-          //const res = await fetch( "https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/synthesize", o);
-          const res = await fetch( "http://localhost:5001/Transcript/synthesize", o);
+          const res = await fetch( "https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/synthesize", o);
           const data = await res.json();
-          let timeLength = data.timepoints.length-1;
-          totalTime = data.timepoints[timeLength].timeSeconds*1000;
+
           if ( res.status === 200 && data && data.audioContent ) {
+
+            // Compute totalTime from last word end time (in ms)
+            const wordEndTimes = data.wordEndTimes || [];
+            totalTime = wordEndTimes.length > 0 ? wordEndTimes[wordEndTimes.length - 1] * 1000 : 0;
 
             // Audio data
             const buf = this.b64ToArrayBuffer(data.audioContent);
             const audio = await this.audioCtx.decodeAudioData( buf );
             this.speakWithHands();
 
-            // Workaround for Google TTS not providing all timepoints
-            const times = [ 0 ];
-            let markIndex = 0;
-            line.text.forEach( (x,i) => {
-              if ( i > 0 ) {
-                let ms = times[ times.length - 1 ];
-                if ( data.timepoints[markIndex] ) {
-                  ms = data.timepoints[markIndex].timeSeconds * 1000;
-                  if ( data.timepoints[markIndex].markName === ""+x.mark ) {
-                    markIndex++;
-                  }
-                }
-                times.push( ms );
-              }
-            });
+            // Build timepoints from word-level timing returned by ElevenLabs
+            // Each entry maps a mark index (= word index) to absolute ms time + duration
+            const wordStartTimes = data.wordStartTimes || [];
+            const numWords = line.text.length;
+            const timepoints = [];
+            for ( let i = 0; i < numWords; i++ ) {
+              const startSec = wordStartTimes[i] ?? 0;
+              const endSec = wordEndTimes[i] ?? startSec;
+              const startMs = startSec * 1000;
+              const endMs = endSec * 1000;
+              timepoints.push( { mark: i, time: startMs, duration: Math.max(1, endMs - startMs) } );
+            }
 
-            // Word-to-audio alignment
-            const timepoints = [ { mark: 0, time: 0 } ];
-            times.forEach( (x,i) => {
-              if ( i>0 ) {
-                let prevDuration = x - times[i-1];
-                if ( prevDuration > 150 ) 
-                  prevDuration = prevDuration - 150; // Trim out leading space
-                timepoints[i-1].duration = prevDuration;
-                timepoints.push( { mark: i, time: x });
-              }
-            });
-            let d = 1000 * audio.duration; // Duration in ms
-            if ( d > this.opt.ttsTrimEnd )
-              d = d - this.opt.ttsTrimEnd; // Trim out silence at the end
-            timepoints[timepoints.length-1].duration = d - timepoints[timepoints.length-1].time;
-
-            // Re-set animation starting times and rescale durations
+            // Re-set animation starting times and rescale durations (unchanged logic)
             line.anim.forEach( x => {
               const timepoint = timepoints[x.mark];
               if ( timepoint ) {

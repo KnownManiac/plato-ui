@@ -75,8 +75,8 @@ const Home = ({profile, logOut}) => {
   const resumedRefDoubt = useRef(0); // Create a ref for `paused`
   const animWaitingSpokenRef = useRef(false);
   let defaultBackgroundUrl = "https://platovideo.z13.web.core.windows.net/brightResized.png";
-  //let baseApiUrl = "http://localhost:5001/";
-  let baseApiUrl = "http://localhost:5001/";
+  //let baseApiUrl = "https://plato-vm.westus.cloudapp.azure.com:5001/";
+  let baseApiUrl = "https://plato-vm.westus.cloudapp.azure.com:5001/";
   
   let head = null;
 
@@ -113,7 +113,7 @@ const Home = ({profile, logOut}) => {
           //url: 'https://models.readyplayer.me/64bfa15f0e72c63d7c3934a6.glb?morphTargets=ARKit,Oculus+Visemes,mouthOpen,mouthSmile,eyesClosed,eyesLookUp,eyesLookDown&textureSizeLimit=1024&textureFormat=png',
           url: 'avaturn.glb',
           body: 'F',
-          avatarMood: 'neutral',
+          avatarMood: 'happy',
           ttsLang: "en-GB",
           ttsVoice: "en-GB-Standard-A",
           lipsyncLang: 'en'
@@ -147,25 +147,28 @@ const Home = ({profile, logOut}) => {
     }
   }, [profile]);
 
-  useEffect(() => {   
+  useEffect(() => {
     // Speak when clicked
     const nodeSpeak = document.getElementById('speak');
     const waitForTwoSeconds = (time) => {
       return new Promise((resolve) => setTimeout(resolve, time));
     };
 
+    let cancelled = false;
+
     const speakAvatar = async (initialJson) => {
     console.log(initialJson);
     while(true){
       let count = 0;
       for(var sentence of initialJson){
+        if (cancelled) return;
         try {
           setDoubtControls(true);
           if(resumedRef.current == 2){  //resume
             if(count < currentLine){
               count++;
               continue;
-            }       
+            }
           }
           if(resumedRef.current == 1){
             talkingHead.pauseSpeaking();
@@ -228,19 +231,8 @@ const Home = ({profile, logOut}) => {
   if(screenplay){
     speakAvatar(screenplay);
   }
-    
-    
-    // let visibilityFunc = async function (ev) {
-    //   if (document.visibilityState === "visible") {
-    //     talkingHead.start();
-    //   } else {
-    //     talkingHead.stop();
-    //   }
-    // }
-    // nodeSpeak.removeEventListener('click', clickFunc);
-    // nodeSpeak.removeEventListener('visibilitychange',visibilityFunc);
-    // nodeSpeak.addEventListener('click', clickFunc );
-    // document.addEventListener("visibilitychange", visibilityFunc);
+
+    return () => { cancelled = true; };
   }, [screenplay, resumed, retriggerScreenplay]);
 
   // When paused on a manim slide whose video isn't ready yet, have the avatar
@@ -410,7 +402,7 @@ const Home = ({profile, logOut}) => {
       setLoading(true);
       const token = localStorage.getItem("google_token");
       try{
-        const newTranscript = await fetch('http://localhost:5001/Transcript/GetTranscriptFromHistory?transcriptId='+historyQueryId,{
+        const newTranscript = await fetch('https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GetTranscriptFromHistory?transcriptId='+historyQueryId,{
           method: "GET",
           headers: {
               "Authorization": `Bearer ${token}`
@@ -474,7 +466,7 @@ const Home = ({profile, logOut}) => {
               const index = initialJson.indexOf(item);
               const subArrayString = JSON.stringify(initialJson.slice(0, index + 1));
               var imgUrlsListStringified = JSON.stringify(imgUrlsList);
-              const imageUrls = await fetch('http://localhost:5001/Transcript/GetImage?imageQuery='+item.url+"&topic="+query+"&currentCaption="+item.text+"&transcriptCovered="+subArrayString+"&urlsCovered="+imgUrlsListStringified, {
+              const imageUrls = await fetch('https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GetImage?imageQuery='+item.url+"&topic="+query+"&currentCaption="+item.text+"&transcriptCovered="+subArrayString+"&urlsCovered="+imgUrlsListStringified, {
                 method: "GET",
                 headers: {
                     "Authorization": `Bearer ${token}`
@@ -484,14 +476,14 @@ const Home = ({profile, logOut}) => {
               imgUrlsList.push(imageUrlsParsed["url"]);
               // debugger;
               // var imageUrlsString =  imageUrlsParsed.join(",");
-              // const imgCaption = await fetch('http://localhost:7169/Transcript/GenerateImageDescription?imgUrlsString='+imageUrlsString+"&prompt="+item.text+"&topic="+query); 
+              // const imgCaption = await fetch('https://plato-vm.westus.cloudapp.azure.com:7169/Transcript/GenerateImageDescription?imgUrlsString='+imageUrlsString+"&prompt="+item.text+"&topic="+query); 
               // var imgCaptionJson = await imgCaption.json();
               updatedItem = { ...item, url: imageUrlsParsed["url"], text: imageUrlsParsed["newCaption"] }; // Replace `url` with array of URLs
               updateProgress(item);
             }
             if (item.module === "video") {
               var videoUrlsListStringified = JSON.stringify(videoUrlsList);
-              const videoResponseTask = await fetch('http://localhost:5001/Transcript/GetShortVideos?videoQuery='+item.url+"&lessonText="+item.text+"&currentCaption="+item.text+"&urlsCovered="+videoUrlsListStringified, {
+              const videoResponseTask = await fetch('https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GetShortVideos?videoQuery='+item.url+"&lessonText="+item.text+"&currentCaption="+item.text+"&urlsCovered="+videoUrlsListStringified, {
                 method: "GET",
                 headers: {
                     "Authorization": `Bearer ${token}`
@@ -506,7 +498,7 @@ const Home = ({profile, logOut}) => {
               updateProgress(item);
             }
             if (item.module === "genimage") {
-              const genImageResponseTask = await fetch('http://localhost:5001/Transcript/GenerateSlideImage?prompt=' + encodeURIComponent(item.url), {
+              const genImageResponseTask = await fetch('https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GenerateSlideImage?prompt=' + encodeURIComponent(item.url), {
                 method: "GET",
                 headers: {
                     "Authorization": `Bearer ${token}`
@@ -517,14 +509,14 @@ const Home = ({profile, logOut}) => {
               updateProgress(item);
             }
             // if (item.module === "manim") {
-            //   const manimResponseTask = await fetch('http://localhost:7169/Transcript/GenerateVideo?videoQuery='+item.url+"&caption="+item.text); // Simulate API call for video
+            //   const manimResponseTask = await fetch('https://plato-vm.westus.cloudapp.azure.com:7169/Transcript/GenerateVideo?videoQuery='+item.url+"&caption="+item.text); // Simulate API call for video
             //   const manimResponse = await manimResponseTask.json();
             //   var caption = manimResponse["newCaption"]??"";
             //   var videoUrl = manimResponse["url"]??"";
             //   updatedItem = { ...item, url: videoUrl, text: caption }; // Replace `url` with video url
             // }
             if (item.module === "recommendation") {
-              const recommendationsResponseTask = await fetch('http://localhost:5001/Transcript/GetOptionsBackground?options='+item.options, {
+              const recommendationsResponseTask = await fetch('https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GetOptionsBackground?options='+item.options, {
                 method: "GET",
                 headers: {
                     "Authorization": `Bearer ${token}`
@@ -543,7 +535,7 @@ const Home = ({profile, logOut}) => {
         //     let updatedItem = { ...item };
         //     // If module is "image", call the API
         //     if (item.module === "manim") {
-        //       const manimResponseTask = await fetch('http://localhost:5001/Transcript/GenerateVideo?videoQuery='+item.url+"&caption="+item.text, {
+        //       const manimResponseTask = await fetch('https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GenerateVideo?videoQuery='+item.url+"&caption="+item.text, {
         //         method: "GET",
         //         headers: {
         //             "Authorization": `Bearer ${token}`
@@ -564,7 +556,7 @@ const Home = ({profile, logOut}) => {
         // var updatedDataStringified = JSON.stringify(updatedData);
         // console.log(updatedData); 
         
-        // const response = await fetch('http://localhost:5001/Transcript/RefineTranscript?query='+query+"&transcript="+updatedDataStringified); // Replace with your API URL
+        // const response = await fetch('https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/RefineTranscript?query='+query+"&transcript="+updatedDataStringified); // Replace with your API URL
         // // Check if the response is OK (status 200–299)
         // if (!response.ok) {
         //   throw new Error(`HTTP error! Status: ${response.status}`);
@@ -591,7 +583,7 @@ const Home = ({profile, logOut}) => {
             let updatedItem = { ...item };
             // If module is "image", call the API
             if (item.module === "manim") {
-              const manimResponseTask = await fetch('http://localhost:5001/Transcript/GenerateVideo?videoQuery='+item.url+"&caption="+item.text, {
+              const manimResponseTask = await fetch('https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GenerateVideo?videoQuery='+item.url+"&caption="+item.text, {
                 method: "GET",
                 headers: {
                     "Authorization": `Bearer ${token}`
@@ -625,7 +617,7 @@ const Home = ({profile, logOut}) => {
       };
   
       try {
-          const response = await fetch('http://localhost:5001/Transcript/upload', {
+          const response = await fetch('https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/upload', {
               method: 'POST',
               headers: {
                   "Content-Type": "application/json",
@@ -652,7 +644,7 @@ const Home = ({profile, logOut}) => {
         const token = localStorage.getItem("google_token");
         const backgoundGenerated = fetchBackground(query, token);
         // Make the API call
-        const response = await fetch('http://localhost:5001/Transcript/GetTranscript?query='+query, 
+        const response = await fetch('https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GetTranscript?query='+query, 
           {
           method: "GET",
           headers: {
@@ -687,7 +679,7 @@ const Home = ({profile, logOut}) => {
     const fetchBackground = async (query, token) => {
       try {
         // Make the API call
-        const response = await fetch('http://localhost:5001/Transcript/GenerateImage?prompt='+query, {
+        const response = await fetch('https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GenerateImage?prompt='+query, {
           method: "GET",
           headers: {
               "Authorization": `Bearer ${token}`
@@ -724,7 +716,7 @@ const Home = ({profile, logOut}) => {
             // If module is "image", call the API
             if (item.module === "image") {
               const subArrayString = JSON.stringify(screenplay.slice(0, currentLine + 1));
-              const imageUrls = await fetch('http://localhost:5001/Transcript/GetImage?imageQuery='+item.url+"&topic="+query+"&currentCaption="+item.text+"&transcriptCovered="+subArrayString, {
+              const imageUrls = await fetch('https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GetImage?imageQuery='+item.url+"&topic="+query+"&currentCaption="+item.text+"&transcriptCovered="+subArrayString, {
                 method: "GET",
                 headers: {
                     "Authorization": `Bearer ${token}`
@@ -733,12 +725,12 @@ const Home = ({profile, logOut}) => {
               var imageUrlsParsed = JSON.parse(imageUrlsText);
               // debugger;
               // var imageUrlsString =  imageUrlsParsed.join(",");
-              // const imgCaption = await fetch('http://localhost:7169/Transcript/GenerateImageDescription?imgUrlsString='+imageUrlsString+"&prompt="+item.text+"&topic="+query); 
+              // const imgCaption = await fetch('https://plato-vm.westus.cloudapp.azure.com:7169/Transcript/GenerateImageDescription?imgUrlsString='+imageUrlsString+"&prompt="+item.text+"&topic="+query); 
               // var imgCaptionJson = await imgCaption.json();
               return { ...item, url: imageUrlsParsed["url"], text: imageUrlsParsed["newCaption"] }; // Replace `url` with array of URLs
             }
             if (item.module === "video") {
-              const videoResponseTask = await fetch('http://localhost:5001/Transcript/GetShortVideos?videoQuery='+item.url+"&lessonText="+item.text+"&currentCaption="+item.text, {
+              const videoResponseTask = await fetch('https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GetShortVideos?videoQuery='+item.url+"&lessonText="+item.text+"&currentCaption="+item.text, {
                 method: "GET",
                 headers: {
                     "Authorization": `Bearer ${token}`
@@ -767,7 +759,7 @@ const Home = ({profile, logOut}) => {
         // Make the API call
         const subArrayString = JSON.stringify(screenplay.slice(0, currentLine + 1));
         const subArrayStringLeft = JSON.stringify(screenplay.slice(currentLine + 1, screenplayLength))
-        const response = await fetch('http://localhost:5001/Transcript/GetDoubtAnswerTranscript?query='+query+"&transcriptCovered="+subArrayString+"&transcriptLeft="+subArrayStringLeft, {
+        const response = await fetch('https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GetDoubtAnswerTranscript?query='+query+"&transcriptCovered="+subArrayString+"&transcriptLeft="+subArrayStringLeft, {
           method: "GET",
           headers: {
               "Authorization": `Bearer ${token}`
@@ -913,14 +905,12 @@ const Home = ({profile, logOut}) => {
     if(!doubtMode){
       setCurrentLine((currentLine) => currentLine + 1);
       resumedRef.current = 2;
-      talkingHead.startSpeaking(true);
       setImageOrVideoOrQuizOnScreen(false);
       setRetriggerScreenplay((retriggerScreenplay) => !retriggerScreenplay);
     }
     else{
       setCurrentDoubtLine((currentDoubtLine) => currentDoubtLine + 1);
       resumedRefDoubt.current = 2;
-      talkingHead.startSpeaking(true);
       setRetriggerDoubtScreenplay((retriggerDoubtScreenplay) => !retriggerDoubtScreenplay);
     }
   };
@@ -930,7 +920,6 @@ const Home = ({profile, logOut}) => {
     setPlayVideo(false);
     setCurrentLine(index);
     resumedRef.current = 2;
-    talkingHead.startSpeaking(true);
     setImageOrVideoOrQuizOnScreen(false);
     setRetriggerScreenplay((retriggerScreenplay) => !retriggerScreenplay);
   };
@@ -1021,7 +1010,7 @@ const Home = ({profile, logOut}) => {
         case "reset":
           return <Whiteboard highlightedSentence={"Search a topic"}/>
         case "start":
-          return <Whiteboard highlightedSentence={"Click Start to begin"} />;
+          return <Whiteboard highlightedSentence={"Alright! let's get started!"} />;
         case "end":
           return <Whiteboard highlightedSentence={"Thank you for watching"} />;
         case "avatar":

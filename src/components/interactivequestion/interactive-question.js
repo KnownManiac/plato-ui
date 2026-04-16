@@ -30,7 +30,7 @@ function InteractiveQuestion({ questionProp, answerProp, topicProp, triggerAvata
     try {
       const token = localStorage.getItem("google_token");
       const response = await fetch(
-        `http://localhost:5001/Transcript/CheckAnswerWithExplanation?userAnswer=${encodeURIComponent(inputValue.trim())}&correctAnswer=${encodeURIComponent(answerProp.trim())}&question=${encodeURIComponent(questionProp.trim())}&topic=${encodeURIComponent((topicProp || "").trim())}`,
+        `https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/CheckAnswerWithExplanation?userAnswer=${encodeURIComponent(inputValue.trim())}&correctAnswer=${encodeURIComponent(answerProp.trim())}&question=${encodeURIComponent(questionProp.trim())}&topic=${encodeURIComponent((topicProp || "").trim())}`,
         {
           method: "GET",
           headers: { "Authorization": `Bearer ${token}` }
