@@ -3,26 +3,36 @@ import "./ImageViewer.css"; // Add CSS for styling
 
 const ImageViewer = ({ imageUrl, finishedTalking, setFinishedTalking, onClose }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const openedAtRef = React.useRef(null);
 
-  const openModal = () => setIsModalOpen(true);
+  const openModal = () => {
+    openedAtRef.current = Date.now();
+    setIsModalOpen(true);
+  };
   const closeModal = () => {
     setIsModalOpen(false);
+    openedAtRef.current = null;
     if (onClose) onClose();
   };
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      setIsModalOpen(true); // Open modal after 1 second
+      openModal(); // Open modal after 1 second
     }, 1000);
 
     return () => clearTimeout(timer); // Cleanup timeout on unmount
   }, [imageUrl]);
 
-  // Auto-close once avatar finishes speaking, then advance slide via onClose
+  // Auto-close once avatar finishes speaking, but keep modal open for at least 3 seconds
   useEffect(() => {
     if (finishedTalking) {
-      closeModal();
-      if (setFinishedTalking) setFinishedTalking(false);
+      const elapsed = openedAtRef.current ? Date.now() - openedAtRef.current : 3000;
+      const delay = Math.max(0, 3000 - elapsed);
+      const timer = setTimeout(() => {
+        closeModal();
+        if (setFinishedTalking) setFinishedTalking(false);
+      }, delay);
+      return () => clearTimeout(timer);
     }
   }, [finishedTalking]);
 

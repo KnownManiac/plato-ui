@@ -3085,7 +3085,7 @@ class TalkingHead {
 
           //const res = await fetch( this.opt.ttsEndpoint + (this.opt.ttsApikey ? "?key=" + this.opt.ttsApikey : ''), o);
           //const res = await fetch( "https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/synthesize", o);
-          const res = await fetch( "https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/synthesize", o);
+          const res = await fetch( "http://localhost:5001/Transcript/synthesize", o);
           const data = await res.json();
           let timeLength = data.timepoints.length-1;
           totalTime = data.timepoints[timeLength].timeSeconds*1000;
