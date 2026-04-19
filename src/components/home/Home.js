@@ -27,7 +27,78 @@ import Recommendations from "../recommendations/recommendations";
 import "./../login/login-page.css";
 //plato-vm.westus.cloudapp.azure.com
 
-const Home = ({profile, logOut}) => {
+const OutOfCreditsModal = ({ userId, email, onCreditUsed }) => {
+  const [requestEmail, setRequestEmail] = React.useState(email || "");
+  const [submitted, setSubmitted] = React.useState(false);
+
+  const handleRequest = async () => {
+    if (!requestEmail.trim()) return;
+    try {
+      const token = localStorage.getItem("google_token");
+      await fetch('https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/RequestMoreCredits', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ userId, email: requestEmail.trim() })
+      });
+      setSubmitted(true);
+    } catch (e) { console.error('Failed to request credits', e); }
+  };
+
+  return (
+    <div style={{
+      position: "fixed", inset: 0, zIndex: 9999,
+      background: "rgba(5,15,30,0.92)", backdropFilter: "blur(10px)",
+      display: "flex", alignItems: "center", justifyContent: "center",
+    }}>
+      <div style={{
+        background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.14)",
+        borderRadius: "20px", padding: "40px 44px", width: "360px",
+        boxSizing: "border-box", textAlign: "center", boxShadow: "0 20px 60px rgba(0,0,0,0.5)",
+      }}>
+        <div style={{ fontSize: "36px", marginBottom: "12px" }}>🎓</div>
+        <h2 style={{ color: "white", margin: "0 0 8px", fontSize: "20px", fontWeight: 700 }}>
+          You've used all your credits
+        </h2>
+        <p style={{ color: "rgba(255,255,255,0.5)", fontSize: "13px", margin: "0 0 28px", lineHeight: 1.6 }}>
+          You've generated 5 lessons. Leave your email and we'll top you up shortly.
+        </p>
+        {!submitted ? (
+          <>
+            <input
+              type="email"
+              value={requestEmail}
+              onChange={e => setRequestEmail(e.target.value)}
+              placeholder="Your email address"
+              style={{
+                width: "100%", padding: "10px 14px", borderRadius: "10px",
+                border: "1px solid rgba(255,255,255,0.2)",
+                background: "rgba(255,255,255,0.08)", color: "white",
+                fontSize: "14px", outline: "none", boxSizing: "border-box",
+              }}
+            />
+            <button
+              onClick={handleRequest}
+              style={{
+                marginTop: "14px", width: "100%", padding: "12px",
+                borderRadius: "10px", border: "none",
+                background: "rgba(99,179,237,0.85)", color: "white",
+                fontSize: "14px", fontWeight: 700, cursor: "pointer",
+              }}
+            >
+              Request More Credits
+            </button>
+          </>
+        ) : (
+          <p style={{ color: "rgba(99,237,140,0.9)", fontSize: "14px", fontWeight: 600 }}>
+            ✓ Request received! We'll be in touch soon.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+};
+
+const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed}) => {
 
   const [currentLine, setCurrentLine] = useState(0);
   const [currentDoubtLine, setCurrentDoubtLine] = useState(0);
@@ -329,8 +400,8 @@ const Home = ({profile, logOut}) => {
   speakAvatarHandRaisedOrBroughtDown();
   }, [handRaised]);
 
-  useEffect(() => {   
-    console.log(currentLine);  
+  useEffect(() => {
+    console.log(currentLine);
     if(screenplay && resumed){
       talkingHead.startSpeaking(true);
       resumedRef.current = 2;
@@ -340,7 +411,7 @@ const Home = ({profile, logOut}) => {
   useEffect(() => {   
     if(doubtScreenplay && resumedDoubt){
       talkingHead.startSpeaking(true);
-      resumedDoubt.current = 2;
+      resumedRefDoubt.current = 2;
     }
   }, [resumedDoubt]);
 
@@ -466,11 +537,14 @@ const Home = ({profile, logOut}) => {
               const index = initialJson.indexOf(item);
               const subArrayString = JSON.stringify(initialJson.slice(0, index + 1));
               var imgUrlsListStringified = JSON.stringify(imgUrlsList);
-              const imageUrls = await fetch('https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GetImage?imageQuery='+item.url+"&topic="+query+"&currentCaption="+item.text+"&transcriptCovered="+subArrayString+"&urlsCovered="+imgUrlsListStringified, {
-                method: "GET",
+              const imageUrls = await fetch(`https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GetImage?imageQuery=${encodeURIComponent(item.url)}&topic=${encodeURIComponent(query)}&currentCaption=${encodeURIComponent(item.text)}`, {
+                method: "POST",
                 headers: {
-                    "Authorization": `Bearer ${token}`
-                }}); // Simulate API call for images
+                    "Authorization": `Bearer ${token}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ transcriptCovered: subArrayString, urlsCovered: imgUrlsListStringified })
+              }); // Simulate API call for images
               var imageUrlsText = await imageUrls.text();
               var imageUrlsParsed = JSON.parse(imageUrlsText);
               imgUrlsList.push(imageUrlsParsed["url"]);
@@ -483,11 +557,14 @@ const Home = ({profile, logOut}) => {
             }
             if (item.module === "video") {
               var videoUrlsListStringified = JSON.stringify(videoUrlsList);
-              const videoResponseTask = await fetch('https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GetShortVideos?videoQuery='+item.url+"&lessonText="+item.text+"&currentCaption="+item.text+"&urlsCovered="+videoUrlsListStringified, {
-                method: "GET",
+              const videoResponseTask = await fetch(`https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GetShortVideos?videoQuery=${encodeURIComponent(item.url)}&lessonText=${encodeURIComponent(item.text)}&currentCaption=${encodeURIComponent(item.text)}`, {
+                method: "POST",
                 headers: {
-                    "Authorization": `Bearer ${token}`
-                }}); // Simulate API call for video
+                    "Authorization": `Bearer ${token}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ urlsCovered: videoUrlsListStringified })
+              }); // Simulate API call for video
               const videoResponse = await videoResponseTask.json();
               var caption = videoResponse["newCaption"]??"";
               const videoId = videoResponse["videoId"]??"";
@@ -608,9 +685,8 @@ const Home = ({profile, logOut}) => {
     }
 
     const uploadTranscript = async (title, transcript, backgoundGenerated, token) => {
-      const userId = email; // Replace with dynamic email
       const data = {
-          userId: email,
+          userId: userId || email,
           title: title,
           backgroundUrl: backgoundGenerated,
           transcript: transcript
@@ -639,6 +715,7 @@ const Home = ({profile, logOut}) => {
     };
     // Function to make the API call
     const fetchData = async (query) => {
+      if (creditsLeft !== null && creditsLeft <= 0) return;
       try {
         setLoading(true);
         const token = localStorage.getItem("google_token");
@@ -666,6 +743,14 @@ const Home = ({profile, logOut}) => {
         setCurrentLine(0);
         resumedRef.current = 0;
         setLoading(false); // Hide loading indicator
+        // Deduct one credit now that the lesson is fully loaded
+        try {
+          await fetch(`https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/DeductCredit?userId=${userId || email}`, {
+            method: 'POST',
+            headers: { "Authorization": `Bearer ${token}` }
+          });
+          if (onCreditUsed) onCreditUsed();
+        } catch (e) { console.error('Credit deduction failed', e); }
         //const convertVideo = await processVideo(jsonResponse);
         const processedJsonAfterManim = await processVideo(processedJson, token);
         uploadTranscript(query, processedJson, backgoundGenerated, token);
@@ -716,11 +801,14 @@ const Home = ({profile, logOut}) => {
             // If module is "image", call the API
             if (item.module === "image") {
               const subArrayString = JSON.stringify(screenplay.slice(0, currentLine + 1));
-              const imageUrls = await fetch('https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GetImage?imageQuery='+item.url+"&topic="+query+"&currentCaption="+item.text+"&transcriptCovered="+subArrayString, {
-                method: "GET",
+              const imageUrls = await fetch(`https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GetImage?imageQuery=${encodeURIComponent(item.url)}&topic=${encodeURIComponent(query)}&currentCaption=${encodeURIComponent(item.text)}`, {
+                method: "POST",
                 headers: {
-                    "Authorization": `Bearer ${token}`
-                }}); // Simulate API call for images
+                    "Authorization": `Bearer ${token}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ transcriptCovered: subArrayString, urlsCovered: "[]" })
+              }); // Simulate API call for images
               var imageUrlsText = await imageUrls.text();
               var imageUrlsParsed = JSON.parse(imageUrlsText);
               // debugger;
@@ -730,11 +818,14 @@ const Home = ({profile, logOut}) => {
               return { ...item, url: imageUrlsParsed["url"], text: imageUrlsParsed["newCaption"] }; // Replace `url` with array of URLs
             }
             if (item.module === "video") {
-              const videoResponseTask = await fetch('https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GetShortVideos?videoQuery='+item.url+"&lessonText="+item.text+"&currentCaption="+item.text, {
-                method: "GET",
+              const videoResponseTask = await fetch(`https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GetShortVideos?videoQuery=${encodeURIComponent(item.url)}&lessonText=${encodeURIComponent(item.text)}&currentCaption=${encodeURIComponent(item.text)}`, {
+                method: "POST",
                 headers: {
-                    "Authorization": `Bearer ${token}`
-                }}); // Simulate API call for video
+                    "Authorization": `Bearer ${token}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ urlsCovered: "[]" })
+              }); // Simulate API call for video
               const videoResponse = await videoResponseTask.json();
               var caption = videoResponse["newCaption"];
               const videoId = videoResponse["videoId"];
@@ -758,12 +849,15 @@ const Home = ({profile, logOut}) => {
         setDoubtMode(true);
         // Make the API call
         const subArrayString = JSON.stringify(screenplay.slice(0, currentLine + 1));
-        const subArrayStringLeft = JSON.stringify(screenplay.slice(currentLine + 1, screenplayLength))
-        const response = await fetch('https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GetDoubtAnswerTranscript?query='+query+"&transcriptCovered="+subArrayString+"&transcriptLeft="+subArrayStringLeft, {
-          method: "GET",
+        const subArrayStringLeft = JSON.stringify(screenplay.slice(currentLine + 1, screenplayLength));
+        const response = await fetch('https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GetDoubtAnswerTranscript?query='+encodeURIComponent(query), {
+          method: "POST",
           headers: {
-              "Authorization": `Bearer ${token}`
-          }}); // Replace with your API URL
+              "Authorization": `Bearer ${token}`,
+              "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ transcriptCovered: subArrayString, transcriptLeft: subArrayStringLeft })
+        }); // Replace with your API URL
         // Check if the response is OK (status 200–299)
         if (!response.ok) {
           throw new Error(`HTTP error! Status: ${response.status}`);
@@ -772,15 +866,7 @@ const Home = ({profile, logOut}) => {
         let textResponse = await response.text();
         textResponse   = textResponse.replace(/^```json\s|\s```$/g, '');
         const jsonResponse = JSON.parse(textResponse);
-        const screenplayResponse = jsonResponse["doubtAnswer"];
-        const modifiedRemainingTranscript = jsonResponse["modifiedRemainingTranscript"];
-        const coveredTranscript = screenplay.slice(0, currentLine + 1);
-        const newScreenplay = coveredTranscript.concat(modifiedRemainingTranscript);
-        console.log(newScreenplay);
-        //setScreenplay(newScreenplay);
-        //setScreenplayLength(newScreenplay.length);
-        // Update state with parsed JSON data
-        // setScreenplay(jsonResponse);
+        const screenplayResponse = Array.isArray(jsonResponse) ? jsonResponse : jsonResponse["doubtAnswer"];
         const convertImage = await processImages(screenplayResponse, token);
         //const convertVideo = await processVideo(jsonResponse);
       } catch (err) {
@@ -1124,7 +1210,7 @@ const Home = ({profile, logOut}) => {
             //   frameBorder="0"
             //   allowFullScreen
             // ></iframe>
-            <Recommendations optionsProp={options} triggerNewTopicProp={triggerNewTopic} backgroundUrlsProp={backgroundUrls}/>
+            <Recommendations optionsProp={options} triggerNewTopicProp={triggerNewTopic} backgroundUrlsProp={backgroundUrls} onContinue={triggerContinue}/>
             );
         default:
           return null;
@@ -1167,6 +1253,10 @@ const Home = ({profile, logOut}) => {
     <div style={{width:"100%"}} className="relative w-full h-screen">
 
       {/* ── Navbar ── */}
+      {creditsLeft === 0 && (
+        <OutOfCreditsModal userId={userId} email={profile?.email} />
+      )}
+
       <div style={{
         position: "fixed",
         top: 0,
@@ -1197,8 +1287,20 @@ const Home = ({profile, logOut}) => {
           userSelect: "none",
         }}>PLATO</h1>
 
-        {/* Right — user avatar + logout */}
+        {/* Right — credits + user avatar + logout */}
         <div style={{display:"flex", alignItems:"center", gap:"10px", flexShrink: 0}}>
+          {creditsLeft !== null && (
+            <div title="Lessons remaining" style={{
+              display: "flex", alignItems: "center", gap: "5px",
+              padding: "4px 10px", borderRadius: "20px",
+              background: creditsLeft <= 1 ? "rgba(239,68,68,0.25)" : "rgba(255,255,255,0.1)",
+              border: creditsLeft <= 1 ? "1px solid rgba(239,68,68,0.5)" : "1px solid rgba(255,255,255,0.15)",
+              fontSize: "13px", fontWeight: 600, color: creditsLeft <= 1 ? "rgba(255,120,120,0.95)" : "rgba(255,255,255,0.85)",
+            }}>
+              <span>🪙</span>
+              <span>{creditsLeft}</span>
+            </div>
+          )}
           {profile && (
             <>
               <img
@@ -1216,7 +1318,7 @@ const Home = ({profile, logOut}) => {
       </div>
 
       <div className="container" style={{paddingTop: "80px"}}>
-        <HistorySidebar setNewQuery={setHistoryQuery} retriggerHistoryProp={retriggerHistory} userIdProp={email}/>
+        <HistorySidebar setNewQuery={setHistoryQuery} retriggerHistoryProp={retriggerHistory} userIdProp={userId || email}/>
         {rocket && <Rocket />}
 
         {/* ── Search + Controls ── */}

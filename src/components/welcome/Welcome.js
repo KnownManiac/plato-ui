@@ -84,7 +84,7 @@ const speakingIndicatorStyle = {
 
 // ─── component ───────────────────────────────────────────────────────────────
 
-const Welcome = ({ profile, logOut, onComplete }) => {
+const Welcome = ({ profile, logOut, onComplete, userId }) => {
   // step: "loading" | "intro" | "nickname" | "age" | "grade" | "country" | "complete"
   const [step, setStep] = useState("loading");
   const [inputVisible, setInputVisible] = useState(false);
@@ -191,8 +191,25 @@ const Welcome = ({ profile, logOut, onComplete }) => {
     setInputVisible(false);
     if (headRef.current) {
       await headRef.current.speakText(
-        `${country}! Wonderful. I'm so excited to be your tutor, ${nickname.trim()}. Let's go ✋!`
+        `${country}! Wonderful. I'm so excited to be your tutor, ${nickname.trim()}. Let's go!`
       );
+    }
+    try {
+      const token = localStorage.getItem("google_token");
+      await fetch('https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/SaveUserProfile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({
+          userId: userId || '',
+          email: profile?.email || '',
+          nickname: nickname.trim(),
+          age,
+          grade,
+          country
+        })
+      });
+    } catch (e) {
+      console.error('Failed to save profile', e);
     }
     onComplete(userData);
   };
@@ -216,8 +233,7 @@ const Welcome = ({ profile, logOut, onComplete }) => {
     }
 
     if (step === "intro" || !inputVisible) {
-      // Avatar is speaking — show a subtle indicator
-      return <SpeakingIndicator />;
+      return null;
     }
 
     if (step === "nickname") {
@@ -286,12 +302,7 @@ const Welcome = ({ profile, logOut, onComplete }) => {
     }
 
     if (step === "complete") {
-      return (
-        <div style={speakingIndicatorStyle}>
-          <div className="spinner" />
-          <p className="progress-text">STARTING YOUR JOURNEY…</p>
-        </div>
-      );
+      return null;
     }
 
     return null;

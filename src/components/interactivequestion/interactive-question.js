@@ -30,7 +30,7 @@ function InteractiveQuestion({ questionProp, answerProp, topicProp, triggerAvata
     try {
       const token = localStorage.getItem("google_token");
       const response = await fetch(
-        `https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/CheckAnswerWithExplanation?userAnswer=${encodeURIComponent(inputValue.trim())}&correctAnswer=${encodeURIComponent(answerProp.trim())}&question=${encodeURIComponent(questionProp.trim())}&topic=${encodeURIComponent((topicProp || "").trim())}`,
+        `https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/CheckAnswerWithExplanation?userAnswer=${encodeURIComponent(inputValue.trim())}&correctAnswer=${encodeURIComponent((answerProp || "").trim())}&question=${encodeURIComponent((questionProp || "").trim())}&topic=${encodeURIComponent((topicProp || "").trim())}`,
         {
           method: "GET",
           headers: { "Authorization": `Bearer ${token}` }
@@ -42,7 +42,7 @@ function InteractiveQuestion({ questionProp, answerProp, topicProp, triggerAvata
       explanation = data.explanation || "";
     } catch {
       // Fallback to local comparison if API fails
-      isCorrect = inputValue.trim().toLowerCase() === answerProp.trim().toLowerCase();
+      isCorrect = inputValue.trim().toLowerCase() === (answerProp || "").trim().toLowerCase();
     } finally {
       setChecking(false);
     }

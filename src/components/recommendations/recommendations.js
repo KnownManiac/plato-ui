@@ -1,7 +1,7 @@
 import React from "react";
 import "./recommendations.css";
 
-const Recommendations = ({ optionsProp, triggerNewTopicProp, backgroundUrlsProp }) => {
+const Recommendations = ({ optionsProp, triggerNewTopicProp, backgroundUrlsProp, onContinue }) => {
     return (
         <div className="recommendations-container">
           {optionsProp.map((topic, index) => (
@@ -14,6 +14,9 @@ const Recommendations = ({ optionsProp, triggerNewTopicProp, backgroundUrlsProp 
               <div className="overlay">{topic}</div>
             </div>
           ))}
+          <button className="recommendation-continue-btn" onClick={onContinue}>
+            Continue →
+          </button>
         </div>
       );
 };

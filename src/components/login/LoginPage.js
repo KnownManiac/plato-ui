@@ -1,17 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { GoogleLogin, googleLogout, useGoogleLogin } from '@react-oauth/google';
+import { GoogleLogin, googleLogout } from '@react-oauth/google';
 import Home from '../home/Home';
 import Welcome from '../welcome/Welcome';
-import axios from 'axios';
 import Rocket from '../rocket/rocket';
-import * as styles from "../../App.css";
 import { TalkingHead } from "../../modules/talkinghead";
 import "./login-page.css";
 import { jwtDecode } from 'jwt-decode';
 
 const LoginPage = () => {
     const [successfulLogin, setSuccessfulLogin] = useState(false);
-    const [onboardingDone, setOnboardingDone] = useState(false);
+    const [onboardingDone, setOnboardingDone] = useState(null); // null=checking, false=new user, true=done
     const [avatarLoadingProgress, setAvatarLoadingProgress] = useState(0);
     const [avatarLoading, setAvatarLoading] = useState(false);
     const [profile, setProfile] = useState(null);
@@ -19,23 +17,42 @@ const LoginPage = () => {
     const [talkingHead, setTalkingHead] = useState();
     const [portalEntered, setPortalEntered] = useState(false);
     const [portalClosing, setPortalClosing] = useState(false);
+    const [userId, setUserId] = useState(null);
+    const [creditsLeft, setCreditsLeft] = useState(null); // null = unknown
 
     const headRef = useRef(null);
     const avatarReadyRef = useRef(false);
     const portalEnteredRef = useRef(false);
 
+    const checkUserProfile = async (uid, token) => {
+        try {
+            const res = await fetch(
+                `https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GetUserProfile?userId=${uid}`,
+                { headers: { "Authorization": `Bearer ${token}` } }
+            );
+            if (res.ok) {
+                const data = await res.json();
+                setCreditsLeft(data.creditsLeft ?? 5);
+                setOnboardingDone(true);
+            } else if (res.status === 404) {
+                setOnboardingDone(false); // new user, show onboarding
+            }
+        } catch {}
+    };
+
     const handleLoginSuccess = (response) => {
-        console.log("Google Response:", response);
         if (response.credential) {
             localStorage.setItem("google_token", response.credential);
             setSuccessfulLogin(true);
             const decodedUser = jwtDecode(response.credential);
-            console.log("Decoded User:", decodedUser);
             setProfile({
                 name: decodedUser.name,
                 email: decodedUser.email,
                 picture: decodedUser.picture
             });
+            const uid = decodedUser.email;
+            setUserId(uid);
+            checkUserProfile(uid, response.credential);
         }
     };
 
@@ -43,11 +60,26 @@ const LoginPage = () => {
         googleLogout();
         setProfile(null);
         setSuccessfulLogin(false);
+        setOnboardingDone(null);
+        setCreditsLeft(null);
         localStorage.removeItem("google_token");
     };
 
-    // Pre-load avatar silently on mount so it's ready when portal is clicked
     useEffect(() => {
+        // Auto-login if a valid token is already stored
+        const stored = localStorage.getItem("google_token");
+        if (stored) {
+            try {
+                const decoded = jwtDecode(stored);
+                if (decoded.exp && decoded.exp > Math.floor(Date.now() / 1000)) {
+                    handleLoginSuccess({ credential: stored });
+                    return;
+                }
+            } catch {}
+            localStorage.removeItem("google_token");
+        }
+
+        // No valid token — preload the login-page avatar
         const preloadAvatar = async () => {
             setAvatarLoading(true);
             setAvatarPresent(true);
@@ -76,13 +108,11 @@ const LoginPage = () => {
                     lipsyncLang: 'en'
                 }, (ev) => {
                     if (ev.lengthComputable) {
-                        let val = Math.min(100, Math.round(ev.loaded / ev.total * 100));
-                        setAvatarLoadingProgress(val);
+                        setAvatarLoadingProgress(Math.min(100, Math.round(ev.loaded / ev.total * 100)));
                     }
                 });
                 setAvatarLoading(false);
                 avatarReadyRef.current = true;
-                // If portal was already dismissed (fast click), speak now
                 if (portalEnteredRef.current) {
                     await head.speakText("Welcome to Plato. Really nice to meet you. Log in to start learning.");
                 }
@@ -94,9 +124,8 @@ const LoginPage = () => {
 
         const nodeInternal = document.getElementById('avatarInternal');
         if (!avatarPresent && !nodeInternal) preloadAvatar();
-    }, []);
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-    // Stop the login-page avatar the moment the user signs in
     useEffect(() => {
         if (successfulLogin && talkingHead) {
             talkingHead.stopSpeaking();
@@ -105,15 +134,10 @@ const LoginPage = () => {
 
     const handlePortalClick = () => {
         if (portalClosing) return;
-
-        // Unlock AudioContext directly inside the click handler (user gesture)
         if (headRef.current?.audioCtx) {
             headRef.current.audioCtx.resume().catch(() => {});
         }
-
         setPortalClosing(true);
-
-        // Match the CSS animation duration (900ms)
         setTimeout(() => {
             portalEnteredRef.current = true;
             setPortalEntered(true);
@@ -127,7 +151,6 @@ const LoginPage = () => {
         <div>
             {!successfulLogin ? (
                 <>
-                    {/* Portal overlay — sits above everything until clicked */}
                     {!portalEntered && (
                         <div
                             className={`portal-overlay${portalClosing ? ' portal-closing' : ''}`}
@@ -148,49 +171,21 @@ const LoginPage = () => {
                     <div className="containerLogin" style={{ flexDirection: "row", alignItems: "stretch", justifyContent: "center", overflow: "hidden" }}>
                         <Rocket />
 
-                        {/* Left — branding + sign-in */}
                         <div style={{
-                            display: "flex",
-                            flexDirection: "column",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            flex: "0 0 auto",
-                            width: "360px",
-                            padding: "0 32px",
-                            textAlign: "center",
+                            display: "flex", flexDirection: "column", alignItems: "center",
+                            justifyContent: "center", flex: "0 0 auto", width: "360px",
+                            padding: "0 32px", textAlign: "center",
                         }}>
-                            <h1 style={{
-                                color: "white",
-                                fontSize: "42px",
-                                fontWeight: 700,
-                                letterSpacing: "8px",
-                                margin: "0 0 6px",
-                            }}>PLATO</h1>
-                            <p style={{
-                                color: "rgba(255,255,255,0.55)",
-                                fontSize: "11px",
-                                letterSpacing: "3px",
-                                fontWeight: 500,
-                                textTransform: "uppercase",
-                                margin: "0 0 28px",
-                            }}>YOUR ONLY VIRTUAL TUTOR</p>
+                            <h1 style={{ color: "white", fontSize: "42px", fontWeight: 700, letterSpacing: "8px", margin: "0 0 6px" }}>PLATO</h1>
+                            <p style={{ color: "rgba(255,255,255,0.55)", fontSize: "11px", letterSpacing: "3px", fontWeight: 500, textTransform: "uppercase", margin: "0 0 28px" }}>YOUR ONLY VIRTUAL TUTOR</p>
 
-                            {/* Glass card */}
                             <div style={{
-                                display: "flex",
-                                flexDirection: "column",
-                                alignItems: "center",
-                                gap: "20px",
-                                padding: "28px 36px",
-                                borderRadius: "20px",
-                                background: "rgba(255,255,255,0.07)",
-                                backdropFilter: "blur(12px)",
-                                WebkitBackdropFilter: "blur(12px)",
-                                border: "1px solid rgba(255,255,255,0.12)",
-                                boxShadow: "0 16px 40px rgba(0,0,0,0.3)",
-                                marginBottom: "20px",
-                                width: "100%",
-                                boxSizing: "border-box",
+                                display: "flex", flexDirection: "column", alignItems: "center", gap: "20px",
+                                padding: "28px 36px", borderRadius: "20px",
+                                background: "rgba(255,255,255,0.07)", backdropFilter: "blur(12px)",
+                                WebkitBackdropFilter: "blur(12px)", border: "1px solid rgba(255,255,255,0.12)",
+                                boxShadow: "0 16px 40px rgba(0,0,0,0.3)", marginBottom: "20px",
+                                width: "100%", boxSizing: "border-box",
                             }}>
                                 <p style={{ margin: 0, color: "rgba(255,255,255,0.45)", fontSize: "13px", letterSpacing: "0.5px" }}>
                                     Sign in to start learning
@@ -198,26 +193,15 @@ const LoginPage = () => {
                                 <GoogleLogin onSuccess={handleLoginSuccess} onError={() => console.log('Login Failed')} />
                             </div>
 
-                            <p style={{
-                                color: "rgba(255,255,255,0.3)",
-                                fontSize: "10px",
-                                letterSpacing: "2.5px",
-                                fontWeight: 500,
-                                textTransform: "uppercase",
-                                margin: 0,
-                            }}>INSTANT &bull; INTERACTIVE &bull; IMMERSIVE &bull; PERSONALIZED</p>
+                            <p style={{ color: "rgba(255,255,255,0.3)", fontSize: "10px", letterSpacing: "2.5px", fontWeight: 500, textTransform: "uppercase", margin: 0 }}>
+                                INSTANT &bull; INTERACTIVE &bull; IMMERSIVE &bull; PERSONALIZED
+                            </p>
                         </div>
 
-                        {/* Right — avatar */}
                         <div style={{
-                            display: "flex",
-                            flexDirection: "column",
-                            alignItems: "center",
-                            justifyContent: "flex-end",
-                            flex: "0 0 auto",
-                            width: "500px",
-                            height: "100vh",
-                            overflow: "hidden",
+                            display: "flex", flexDirection: "column", alignItems: "center",
+                            justifyContent: "flex-end", flex: "0 0 auto", width: "500px",
+                            height: "100vh", overflow: "hidden",
                         }}>
                             {avatarLoading && (
                                 <div className="loading-container" style={{ marginBottom: "12px" }}>
@@ -229,15 +213,25 @@ const LoginPage = () => {
                         </div>
                     </div>
                 </>
-            ) : !onboardingDone ? (
+            ) : onboardingDone === false ? (
                 <Welcome
                     profile={profile}
                     logOut={logOut}
-                    onComplete={(userData) => setOnboardingDone(true)}
+                    userId={userId}
+                    onComplete={() => {
+                        setOnboardingDone(true);
+                        setCreditsLeft(5);
+                    }}
                 />
-            ) : (
-                <Home profile={profile} logOut={logOut} />
-            )}
+            ) : onboardingDone === true ? (
+                <Home
+                    profile={profile}
+                    logOut={logOut}
+                    userId={userId}
+                    creditsLeft={creditsLeft}
+                    onCreditUsed={() => setCreditsLeft(c => Math.max(0, (c ?? 1) - 1))}
+                />
+            ) : null /* still checking profile */}
         </div>
     );
 };

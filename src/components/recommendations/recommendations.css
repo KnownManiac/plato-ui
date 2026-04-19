@@ -6,6 +6,26 @@
   padding: 4px;
 }
 
+.recommendation-continue-btn {
+  grid-column: 1 / -1;
+  margin-top: 6px;
+  padding: 10px 28px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.12);
+  backdrop-filter: blur(6px);
+  color: rgba(255,255,255,0.9);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+
+.recommendation-continue-btn:hover {
+  background: rgba(255,255,255,0.22);
+  transform: scale(1.02);
+}
+
 .recommendation-item {
   position: relative;
   padding: 0;
