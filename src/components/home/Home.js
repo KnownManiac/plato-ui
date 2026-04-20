@@ -140,6 +140,8 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed}) => {
   const [avatarLoadingProgress, setAvatarLoadingProgress] = useState(0);
   const [avatarLoading, setAvatarLoading] = useState(false);
   const [historyQueryId, setHistoryQueryId] = useState("");
+  const [doubts, setDoubts] = useState([]);
+  const [lessonCompleted, setLessonCompleted] = useState(false);
   let isPaused = false;
   const pausedRef = useRef(false); // Create a ref for `paused`
   const resumedRef = useRef(0); // Create a ref for `paused`
@@ -294,10 +296,11 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed}) => {
       }
       if(count == screenplay.length){
         setBackgroundUrlActive(defaultBackgroundUrl);
+        setLessonCompleted(true);
       }
       break;
     }
-    
+
   }
   if(screenplay){
     speakAvatar(screenplay);
@@ -415,7 +418,23 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed}) => {
     }
   }, [resumedDoubt]);
 
-  useEffect(() => {   
+  useEffect(() => {
+    if (!lessonCompleted || !screenplay) return;
+    setLessonCompleted(false);
+    const token = localStorage.getItem("google_token");
+    fetch(`${baseApiUrl}Transcript/SaveLessonMemory`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+      body: JSON.stringify({
+        userId,
+        topic: displayQuery,
+        transcriptJson: JSON.stringify(screenplay),
+        doubts
+      })
+    }).catch(e => console.error('Failed to save lesson memory', e));
+  }, [lessonCompleted]);
+
+  useEffect(() => {
     var container = document.getElementsByClassName("container")[0];
     container.style.backgroundImage = "url('" + backgroundUrlActive + "')";
     console.log(container.style.backgroundImage)
@@ -721,7 +740,7 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed}) => {
         const token = localStorage.getItem("google_token");
         const backgoundGenerated = fetchBackground(query, token);
         // Make the API call
-        const response = await fetch('https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GetTranscript?query='+query, 
+        const response = await fetch(`https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GetTranscript?query=${encodeURIComponent(query)}&userId=${encodeURIComponent(userId || "")}`,
           {
           method: "GET",
           headers: {
@@ -787,6 +806,8 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed}) => {
     };
     if(query){
       setDisplayQuery(query);
+      setDoubts([]);
+      setLessonCompleted(false);
       fetchData(query);
     }      
   }, [query]); // Empty dependency array to run only once on component mount
@@ -952,6 +973,7 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed}) => {
 
   const handleDoubt = (queryText) => {
     setDoubtQuery(queryText);
+    setDoubts(prev => [...prev, queryText]);
   };
 
   const updateCurrentLine = (reset=false, previous=false) => {
