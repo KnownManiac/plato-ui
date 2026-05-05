@@ -3052,7 +3052,7 @@ class TalkingHead {
             o.headers["Authorization"] = "Bearer " + await this.opt.jwtGet();
           }
 
-          const res = await fetch( "https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/synthesize", o);
+          const res = await fetch( "http://localhost:5001/Transcript/synthesize", o);
           const data = await res.json();
 
           if ( res.status === 200 && data && data.audioContent ) {

@@ -27,7 +27,7 @@ const LoginPage = () => {
     const checkUserProfile = async (uid, token) => {
         try {
             const res = await fetch(
-                `https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GetUserProfile?userId=${uid}`,
+                `http://localhost:5001/Transcript/GetUserProfile?userId=${uid}`,
                 { headers: { "Authorization": `Bearer ${token}` } }
             );
             if (res.ok) {

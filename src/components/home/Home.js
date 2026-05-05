@@ -35,7 +35,7 @@ const OutOfCreditsModal = ({ userId, email, onCreditUsed }) => {
     if (!requestEmail.trim()) return;
     try {
       const token = localStorage.getItem("google_token");
-      await fetch('https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/RequestMoreCredits', {
+      await fetch('http://localhost:5001/Transcript/RequestMoreCredits', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ userId, email: requestEmail.trim() })
@@ -148,8 +148,8 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed}) => {
   const resumedRefDoubt = useRef(0); // Create a ref for `paused`
   const animWaitingSpokenRef = useRef(false);
   let defaultBackgroundUrl = "https://platovideo.z13.web.core.windows.net/brightResized.png";
-  //let baseApiUrl = "https://plato-vm.westus.cloudapp.azure.com:5001/";
-  let baseApiUrl = "https://plato-vm.westus.cloudapp.azure.com:5001/";
+  //let baseApiUrl = "http://localhost:5001/";
+  let baseApiUrl = "http://localhost:5001/";
   
   let head = null;
 
@@ -256,6 +256,11 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed}) => {
           const text = sentence.text;
           if ( text ) {
             let totalTime = await talkingHead.speakText( text );
+            // Guard: if this loop was cancelled while awaiting speakText (e.g. due to a
+            // retrigger or screenplay update), bail out before advancing currentLine.
+            // Without this, the stale loop still calls setCurrentLine after its speech
+            // resolves, double-incrementing the line counter and visually skipping a slide.
+            if (cancelled) return;
             setTimeSentence(totalTime);
             console.log("time: " + totalTime);
             if((sentence.module == "start" || sentence.module == "image" || sentence.module == "genimage" || sentence.module == "video" || sentence.module == "manim" || sentence.module == "quiz" || sentence.module == "recommendation" || sentence.module == "interactivequestion") && (resumedRef.current == 2 || resumedRef.current == 0)){
@@ -492,7 +497,7 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed}) => {
       setLoading(true);
       const token = localStorage.getItem("google_token");
       try{
-        const newTranscript = await fetch('https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GetTranscriptFromHistory?transcriptId='+historyQueryId,{
+        const newTranscript = await fetch('http://localhost:5001/Transcript/GetTranscriptFromHistory?transcriptId='+historyQueryId,{
           method: "GET",
           headers: {
               "Authorization": `Bearer ${token}`
@@ -556,7 +561,7 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed}) => {
               const index = initialJson.indexOf(item);
               const subArrayString = JSON.stringify(initialJson.slice(0, index + 1));
               var imgUrlsListStringified = JSON.stringify(imgUrlsList);
-              const imageUrls = await fetch(`https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GetImage?imageQuery=${encodeURIComponent(item.url)}&topic=${encodeURIComponent(query)}&currentCaption=${encodeURIComponent(item.text)}`, {
+              const imageUrls = await fetch(`http://localhost:5001/Transcript/GetImage?imageQuery=${encodeURIComponent(item.url)}&topic=${encodeURIComponent(query)}&currentCaption=${encodeURIComponent(item.text)}`, {
                 method: "POST",
                 headers: {
                     "Authorization": `Bearer ${token}`,
@@ -569,14 +574,14 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed}) => {
               imgUrlsList.push(imageUrlsParsed["url"]);
               // debugger;
               // var imageUrlsString =  imageUrlsParsed.join(",");
-              // const imgCaption = await fetch('https://plato-vm.westus.cloudapp.azure.com:7169/Transcript/GenerateImageDescription?imgUrlsString='+imageUrlsString+"&prompt="+item.text+"&topic="+query); 
+              // const imgCaption = await fetch('http://localhost:7169/Transcript/GenerateImageDescription?imgUrlsString='+imageUrlsString+"&prompt="+item.text+"&topic="+query); 
               // var imgCaptionJson = await imgCaption.json();
               updatedItem = { ...item, url: imageUrlsParsed["url"], text: imageUrlsParsed["newCaption"] }; // Replace `url` with array of URLs
               updateProgress(item);
             }
             if (item.module === "video") {
               var videoUrlsListStringified = JSON.stringify(videoUrlsList);
-              const videoResponseTask = await fetch(`https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GetShortVideos?videoQuery=${encodeURIComponent(item.url)}&lessonText=${encodeURIComponent(item.text)}&currentCaption=${encodeURIComponent(item.text)}`, {
+              const videoResponseTask = await fetch(`http://localhost:5001/Transcript/GetShortVideos?videoQuery=${encodeURIComponent(item.url)}&lessonText=${encodeURIComponent(item.text)}&currentCaption=${encodeURIComponent(item.text)}`, {
                 method: "POST",
                 headers: {
                     "Authorization": `Bearer ${token}`,
@@ -594,7 +599,7 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed}) => {
               updateProgress(item);
             }
             if (item.module === "genimage") {
-              const genImageResponseTask = await fetch('https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GenerateSlideImage?prompt=' + encodeURIComponent(item.url), {
+              const genImageResponseTask = await fetch('http://localhost:5001/Transcript/GenerateSlideImage?prompt=' + encodeURIComponent(item.url), {
                 method: "GET",
                 headers: {
                     "Authorization": `Bearer ${token}`
@@ -605,14 +610,14 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed}) => {
               updateProgress(item);
             }
             // if (item.module === "manim") {
-            //   const manimResponseTask = await fetch('https://plato-vm.westus.cloudapp.azure.com:7169/Transcript/GenerateVideo?videoQuery='+item.url+"&caption="+item.text); // Simulate API call for video
+            //   const manimResponseTask = await fetch('http://localhost:7169/Transcript/GenerateVideo?videoQuery='+item.url+"&caption="+item.text); // Simulate API call for video
             //   const manimResponse = await manimResponseTask.json();
             //   var caption = manimResponse["newCaption"]??"";
             //   var videoUrl = manimResponse["url"]??"";
             //   updatedItem = { ...item, url: videoUrl, text: caption }; // Replace `url` with video url
             // }
             if (item.module === "recommendation") {
-              const recommendationsResponseTask = await fetch('https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GetOptionsBackground?options='+item.options, {
+              const recommendationsResponseTask = await fetch('http://localhost:5001/Transcript/GetOptionsBackground?options='+item.options, {
                 method: "GET",
                 headers: {
                     "Authorization": `Bearer ${token}`
@@ -631,7 +636,7 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed}) => {
         //     let updatedItem = { ...item };
         //     // If module is "image", call the API
         //     if (item.module === "manim") {
-        //       const manimResponseTask = await fetch('https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GenerateVideo?videoQuery='+item.url+"&caption="+item.text, {
+        //       const manimResponseTask = await fetch('http://localhost:5001/Transcript/GenerateVideo?videoQuery='+item.url+"&caption="+item.text, {
         //         method: "GET",
         //         headers: {
         //             "Authorization": `Bearer ${token}`
@@ -652,7 +657,7 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed}) => {
         // var updatedDataStringified = JSON.stringify(updatedData);
         // console.log(updatedData); 
         
-        // const response = await fetch('https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/RefineTranscript?query='+query+"&transcript="+updatedDataStringified); // Replace with your API URL
+        // const response = await fetch('http://localhost:5001/Transcript/RefineTranscript?query='+query+"&transcript="+updatedDataStringified); // Replace with your API URL
         // // Check if the response is OK (status 200–299)
         // if (!response.ok) {
         //   throw new Error(`HTTP error! Status: ${response.status}`);
@@ -679,7 +684,7 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed}) => {
             let updatedItem = { ...item };
             // If module is "image", call the API
             if (item.module === "manim") {
-              const manimResponseTask = await fetch('https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GenerateVideo?videoQuery='+item.url+"&caption="+item.text, {
+              const manimResponseTask = await fetch('http://localhost:5001/Transcript/GenerateVideo?videoQuery='+item.url+"&caption="+item.text, {
                 method: "GET",
                 headers: {
                     "Authorization": `Bearer ${token}`
@@ -712,7 +717,7 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed}) => {
       };
   
       try {
-          const response = await fetch('https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/upload', {
+          const response = await fetch('http://localhost:5001/Transcript/upload', {
               method: 'POST',
               headers: {
                   "Content-Type": "application/json",
@@ -740,7 +745,7 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed}) => {
         const token = localStorage.getItem("google_token");
         const backgoundGenerated = fetchBackground(query, token);
         // Make the API call
-        const response = await fetch(`https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GetTranscript?query=${encodeURIComponent(query)}&userId=${encodeURIComponent(userId || "")}`,
+        const response = await fetch(`http://localhost:5001/Transcript/GetTranscript?query=${encodeURIComponent(query)}&userId=${encodeURIComponent(userId || "")}`,
           {
           method: "GET",
           headers: {
@@ -764,7 +769,7 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed}) => {
         setLoading(false); // Hide loading indicator
         // Deduct one credit now that the lesson is fully loaded
         try {
-          await fetch(`https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/DeductCredit?userId=${userId || email}`, {
+          await fetch(`http://localhost:5001/Transcript/DeductCredit?userId=${userId || email}`, {
             method: 'POST',
             headers: { "Authorization": `Bearer ${token}` }
           });
@@ -783,7 +788,7 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed}) => {
     const fetchBackground = async (query, token) => {
       try {
         // Make the API call
-        const response = await fetch('https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GenerateImage?prompt='+query, {
+        const response = await fetch('http://localhost:5001/Transcript/GenerateImage?prompt='+query, {
           method: "GET",
           headers: {
               "Authorization": `Bearer ${token}`
@@ -822,7 +827,7 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed}) => {
             // If module is "image", call the API
             if (item.module === "image") {
               const subArrayString = JSON.stringify(screenplay.slice(0, currentLine + 1));
-              const imageUrls = await fetch(`https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GetImage?imageQuery=${encodeURIComponent(item.url)}&topic=${encodeURIComponent(query)}&currentCaption=${encodeURIComponent(item.text)}`, {
+              const imageUrls = await fetch(`http://localhost:5001/Transcript/GetImage?imageQuery=${encodeURIComponent(item.url)}&topic=${encodeURIComponent(query)}&currentCaption=${encodeURIComponent(item.text)}`, {
                 method: "POST",
                 headers: {
                     "Authorization": `Bearer ${token}`,
@@ -834,12 +839,12 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed}) => {
               var imageUrlsParsed = JSON.parse(imageUrlsText);
               // debugger;
               // var imageUrlsString =  imageUrlsParsed.join(",");
-              // const imgCaption = await fetch('https://plato-vm.westus.cloudapp.azure.com:7169/Transcript/GenerateImageDescription?imgUrlsString='+imageUrlsString+"&prompt="+item.text+"&topic="+query); 
+              // const imgCaption = await fetch('http://localhost:7169/Transcript/GenerateImageDescription?imgUrlsString='+imageUrlsString+"&prompt="+item.text+"&topic="+query); 
               // var imgCaptionJson = await imgCaption.json();
               return { ...item, url: imageUrlsParsed["url"], text: imageUrlsParsed["newCaption"] }; // Replace `url` with array of URLs
             }
             if (item.module === "video") {
-              const videoResponseTask = await fetch(`https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GetShortVideos?videoQuery=${encodeURIComponent(item.url)}&lessonText=${encodeURIComponent(item.text)}&currentCaption=${encodeURIComponent(item.text)}`, {
+              const videoResponseTask = await fetch(`http://localhost:5001/Transcript/GetShortVideos?videoQuery=${encodeURIComponent(item.url)}&lessonText=${encodeURIComponent(item.text)}&currentCaption=${encodeURIComponent(item.text)}`, {
                 method: "POST",
                 headers: {
                     "Authorization": `Bearer ${token}`,
@@ -871,7 +876,7 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed}) => {
         // Make the API call
         const subArrayString = JSON.stringify(screenplay.slice(0, currentLine + 1));
         const subArrayStringLeft = JSON.stringify(screenplay.slice(currentLine + 1, screenplayLength));
-        const response = await fetch('https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/GetDoubtAnswerTranscript?query='+encodeURIComponent(query), {
+        const response = await fetch('http://localhost:5001/Transcript/GetDoubtAnswerTranscript?query='+encodeURIComponent(query), {
           method: "POST",
           headers: {
               "Authorization": `Bearer ${token}`,
@@ -1009,6 +1014,7 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed}) => {
   };
 
   const triggerContinue = () => {
+    if (talkingHead) talkingHead.stopSpeaking();
     setPlayVideo(false);
     if(!doubtMode){
       setCurrentLine((currentLine) => currentLine + 1);
@@ -1025,6 +1031,9 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed}) => {
 
   const jumpToSlide = (index) => {
     if (!screenplay || !talkingHead || doubtMode) return;
+    // Clear the avatar's internal speech queue immediately so the new slide's
+    // text starts speaking right away instead of queuing behind the current slide.
+    talkingHead.stopSpeaking();
     setPlayVideo(false);
     setCurrentLine(index);
     resumedRef.current = 2;

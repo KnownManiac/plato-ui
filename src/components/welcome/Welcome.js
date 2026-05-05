@@ -196,7 +196,7 @@ const Welcome = ({ profile, logOut, onComplete, userId }) => {
     }
     try {
       const token = localStorage.getItem("google_token");
-      await fetch('https://plato-vm.westus.cloudapp.azure.com:5001/Transcript/SaveUserProfile', {
+      await fetch('http://localhost:5001/Transcript/SaveUserProfile', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({
