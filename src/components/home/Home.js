@@ -226,6 +226,7 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed, testMode, ini
 
   useEffect(() => {
     // Speak when clicked
+    console.log(screenplay)
     const nodeSpeak = document.getElementById('speak');
     const waitForTwoSeconds = (time) => {
       return new Promise((resolve) => setTimeout(resolve, time));
