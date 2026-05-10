@@ -16,7 +16,7 @@ export const TEST_USERS = {
   // "student.email@example.com": "chapterKey"
   "girinath@gmail.com": "chapterA",
   "student.b@example.com": "chapterB",
-  "girinath19@gmail.com": "chapterC"
+  "girinath@gmail.com": "chapterC"
 };
 
 export const CHAPTERS = {
