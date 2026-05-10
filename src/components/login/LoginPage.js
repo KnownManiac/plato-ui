@@ -3,9 +3,11 @@ import { GoogleLogin, googleLogout } from '@react-oauth/google';
 import Home from '../home/Home';
 import Welcome from '../welcome/Welcome';
 import Rocket from '../rocket/rocket';
+import TestModeLayout from '../testmode/TestModeLayout';
 import { TalkingHead } from "../../modules/talkinghead";
 import "./login-page.css";
 import { jwtDecode } from 'jwt-decode';
+import { TEST_USERS } from '../../data/testData';
 
 const LoginPage = () => {
     const [successfulLogin, setSuccessfulLogin] = useState(false);
@@ -52,7 +54,11 @@ const LoginPage = () => {
             });
             const uid = decodedUser.email;
             setUserId(uid);
-            checkUserProfile(uid, response.credential);
+            if (TEST_USERS[uid]) {
+              setOnboardingDone(true);
+            } else {
+              checkUserProfile(uid, response.credential);
+            }
         }
     };
 
@@ -224,13 +230,23 @@ const LoginPage = () => {
                     }}
                 />
             ) : onboardingDone === true ? (
-                <Home
-                    profile={profile}
-                    logOut={logOut}
-                    userId={userId}
-                    creditsLeft={creditsLeft}
-                    onCreditUsed={() => setCreditsLeft(c => Math.max(0, (c ?? 1) - 1))}
-                />
+                TEST_USERS[userId] ? (
+                    <TestModeLayout
+                        profile={profile}
+                        logOut={logOut}
+                        userId={userId}
+                        creditsLeft={creditsLeft}
+                        onCreditUsed={() => setCreditsLeft(c => Math.max(0, (c ?? 1) - 1))}
+                    />
+                ) : (
+                    <Home
+                        profile={profile}
+                        logOut={logOut}
+                        userId={userId}
+                        creditsLeft={creditsLeft}
+                        onCreditUsed={() => setCreditsLeft(c => Math.max(0, (c ?? 1) - 1))}
+                    />
+                )
             ) : null /* still checking profile */}
         </div>
     );

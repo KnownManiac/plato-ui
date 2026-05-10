@@ -98,7 +98,7 @@ const OutOfCreditsModal = ({ userId, email, onCreditUsed }) => {
   );
 };
 
-const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed}) => {
+const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed, testMode, initialScreenplay, initialBackground, onPartComplete}) => {
 
   const [currentLine, setCurrentLine] = useState(0);
   const [currentDoubtLine, setCurrentDoubtLine] = useState(0);
@@ -139,6 +139,7 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed}) => {
   const [email, setEmail] = useState("");
   const [avatarLoadingProgress, setAvatarLoadingProgress] = useState(0);
   const [avatarLoading, setAvatarLoading] = useState(false);
+  const [avatarReady, setAvatarReady] = useState(false);
   const [historyQueryId, setHistoryQueryId] = useState("");
   const [doubts, setDoubts] = useState([]);
   const [lessonCompleted, setLessonCompleted] = useState(false);
@@ -198,9 +199,12 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed}) => {
           }
         });
         setAvatarLoading(false);
-        let totalTime = await head.speakText( "What do you want to learn about? Put it in the box above" );
+        setAvatarReady(true);
+        if (!testMode) {
+          let totalTime = await head.speakText( "What do you want to learn about? Put it in the box above" );
+        }
         //nodeLoading.style.display = 'none';
-      
+
       } catch (error) {
         setAvatarPresent(true);
         console.log(error);
@@ -426,6 +430,10 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed}) => {
   useEffect(() => {
     if (!lessonCompleted || !screenplay) return;
     setLessonCompleted(false);
+    if (testMode) {
+      if (onPartComplete) onPartComplete();
+      return;
+    }
     const token = localStorage.getItem("google_token");
     fetch(`${baseApiUrl}Transcript/SaveLessonMemory`, {
       method: 'POST',
@@ -522,6 +530,20 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed}) => {
       loadNewQueryTranscript(historyQueryId);
     }
   },[historyQueryId]);
+
+  // Load a pre-generated screenplay in test mode. Waits for the avatar to be
+  // ready before starting playback, and re-runs whenever the active part changes.
+  useEffect(() => {
+    if (!testMode || !initialScreenplay || !avatarReady) return;
+    if (talkingHead) talkingHead.stopSpeaking();
+    setPlayVideo(false);
+    setImageOrVideoOrQuizOnScreen(false);
+    setCurrentLine(0);
+    resumedRef.current = 0;
+    setScreenplay(initialScreenplay);
+    setRetriggerScreenplay(r => !r);
+    if (initialBackground) setBackgroundUrlActive(initialBackground);
+  }, [initialScreenplay, avatarReady]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const completedWeight = useRef(0);
   const [progress, setProgress] = useState(0);
@@ -1348,15 +1370,15 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed}) => {
         </div>
       </div>
 
-      <div className="container" style={{paddingTop: "80px"}}>
-        <HistorySidebar setNewQuery={setHistoryQuery} retriggerHistoryProp={retriggerHistory} userIdProp={userId || email}/>
+      <div className="container" style={{paddingTop: testMode ? "128px" : "80px"}}>
+        {!testMode && <HistorySidebar setNewQuery={setHistoryQuery} retriggerHistoryProp={retriggerHistory} userIdProp={userId || email}/>}
         {rocket && <Rocket />}
 
         {/* ── Search + Controls ── */}
         <div style={{textAlign:"center", paddingBottom:"20px"}}>
-          <SearchBar placeholder="Search here..." onSearch={handleSearch} />
+          {!testMode && <SearchBar placeholder="Search here..." onSearch={handleSearch} />}
 
-          {displayQuery && (
+          {!testMode && displayQuery && (
             <div style={{
               display: "inline-block",
               marginTop: "6px",
