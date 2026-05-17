@@ -24,6 +24,7 @@ import Rocket from "../rocket/rocket";
 import { Pause, Play, RotateCcw, Check, X, ArrowRight, LogOut } from "lucide-react";
 import HistorySidebar from "../menubar/menu-bar";
 import Recommendations from "../recommendations/recommendations";
+import MathSketchSlide from "../math-sketch/MathSketchSlide";
 import "./../login/login-page.css";
 //plato-vm.westus.cloudapp.azure.com
 
@@ -143,6 +144,7 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed, testMode, ini
   const [historyQueryId, setHistoryQueryId] = useState("");
   const [doubts, setDoubts] = useState([]);
   const [lessonCompleted, setLessonCompleted] = useState(false);
+  const [baseSketch, setBaseSketch] = useState(null);
   let isPaused = false;
   const pausedRef = useRef(false); // Create a ref for `paused`
   const resumedRef = useRef(0); // Create a ref for `paused`
@@ -153,6 +155,14 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed, testMode, ini
   let baseApiUrl = "http://localhost:5001/";
   
   let head = null;
+
+  // Save a mathSketch block as the base layer whenever it has persist:true
+  useEffect(() => {
+    const line = screenplay?.[currentLine];
+    if (line?.module === "mathSketch" && line?.persist) {
+      setBaseSketch(line);
+    }
+  }, [currentLine, screenplay]);
 
   useEffect(() => {
     const initializeAvatar = async (initialJson) => {
@@ -268,7 +278,7 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed, testMode, ini
             if (cancelled) return;
             setTimeSentence(totalTime);
             console.log("time: " + totalTime);
-            if((sentence.module == "start" || sentence.module == "image" || sentence.module == "genimage" || sentence.module == "video" || sentence.module == "manim" || sentence.module == "quiz" || sentence.module == "recommendation" || sentence.module == "interactivequestion") && (resumedRef.current == 2 || resumedRef.current == 0)){
+            if((sentence.module == "start" || sentence.module == "image" || sentence.module == "genimage" || sentence.module == "video" || sentence.module == "manim" || sentence.module == "quiz" || sentence.module == "recommendation" || sentence.module == "interactivequestion" || sentence.module == "mathSketch") && (resumedRef.current == 2 || resumedRef.current == 0)){
                setImageOrVideoOrQuizOnScreen(true);
                if(sentence.module == "interactivequestion"){
                 setInteractiveQuestionAnswered(false);
@@ -283,7 +293,8 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed, testMode, ini
                // Pause for interactive modules and media — advance is triggered by modal close
                if(sentence.module == "quiz" || sentence.module == "interactivequestion" ||
                   sentence.module == "manim" || sentence.module == "video" ||
-                  sentence.module == "image" || sentence.module == "genimage"){
+                  sentence.module == "image" || sentence.module == "genimage" ||
+                  sentence.module == "mathSketch"){
                  resumedRef.current = 1;
                  continue;
                }
@@ -1266,6 +1277,8 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed, testMode, ini
             // ></iframe>
             <Recommendations optionsProp={options} triggerNewTopicProp={triggerNewTopic} backgroundUrlsProp={backgroundUrls} onContinue={triggerContinue}/>
             );
+        case "mathSketch":
+          return <MathSketchSlide block={line} baseBlock={line.overlay ? baseSketch : null} triggerContinue={triggerContinue} triggerAvatarCorrect={triggerAvatarCorrect} triggerAvatarIncorrect={triggerAvatarIncorrect} triggerAvatarRevealAnswer={triggerAvatarRevealAnswer} />;
         default:
           return null;
       }

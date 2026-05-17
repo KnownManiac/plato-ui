@@ -1,0 +1,210 @@
+/* ── Shared slide base ── */
+.math-slide {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  background: #f8fafc;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+/* ── persistentTop: diagram 60%, panel 40% ── */
+.math-slide.persistent-top {
+  flex-direction: column;
+}
+
+.math-slide-diagram {
+  position: relative;
+  flex: 0 0 58%;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.math-slide-bottom {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 16px 20px;
+  overflow-y: auto;
+}
+
+/* ── fullDiagram: diagram 85%, caption strip 15% ── */
+.math-slide.full-diagram {
+  flex-direction: column;
+}
+
+.math-slide-diagram.full-diagram-area {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: #ffffff;
+}
+
+.math-slide-caption {
+  flex: 0 0 auto;
+  padding: 10px 24px;
+  background: #f1f5f9;
+  border-top: 1px solid #e2e8f0;
+  text-align: center;
+}
+
+/* ── split: left diagram 50%, right panel 50% ── */
+.math-slide.split-layout {
+  flex-direction: row;
+}
+
+.math-slide-split-left {
+  position: relative;
+  flex: 0 0 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: #ffffff;
+  border-right: 1px solid #e2e8f0;
+}
+
+.math-slide-split-right {
+  flex: 0 0 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.math-panel {
+  width: 100%;
+  max-width: 500px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.panel-text {
+  font-size: 14px;
+  color: #1e293b;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.math-options {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.math-option-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 2px solid #e2e8f0;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #334155;
+  transition: border-color 0.2s;
+}
+
+.math-option-label.selected { border-color: #3b82f6; background: #eff6ff; }
+.math-option-label.correct  { border-color: #22c55e; background: #f0fdf4; color: #166534; }
+.math-option-label.wrong    { border-color: #ef4444; background: #fef2f2; color: #991b1b; }
+
+.math-continue-btn {
+  align-self: flex-start;
+  padding: 7px 18px;
+  background: #3b82f6;
+  color: white;
+  border: none;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.math-continue-btn:hover    { background: #2563eb; }
+.math-continue-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+
+.math-retry-btn {
+  margin-left: 10px;
+  padding: 4px 12px;
+  background: transparent;
+  border: 1.5px solid #ef4444;
+  color: #ef4444;
+  border-radius: 5px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.math-feedback {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.math-feedback.correct { color: #166534; background: #f0fdf4; }
+.math-feedback.wrong   { color: #991b1b; background: #fef2f2; }
+
+.math-freetext-input {
+  width: 100%;
+  padding: 7px 10px;
+  border: 2px solid #e2e8f0;
+  border-radius: 7px;
+  font-size: 13px;
+  color: #1e293b;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.2s;
+}
+
+.math-freetext-input:focus { border-color: #3b82f6; }
+.math-freetext-input:disabled { background: #f1f5f9; color: #94a3b8; }
+
+.math-answer-expl {
+  font-size: 12px;
+  color: #475569;
+  line-height: 1.5;
+  padding: 6px 10px;
+  background: #f8fafc;
+  border-radius: 6px;
+  border-left: 3px solid #3b82f6;
+}
+
+.equation-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.equation-line {
+  font-size: 16px;
+  color: #1e293b;
+}
+
+/* ── Overlay base layer — frozen diagram from previous slide ── */
+.math-sketch-base-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  pointer-events: none;
+}
