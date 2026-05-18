@@ -43,6 +43,8 @@ export default function CircleSketch({ block }) {
     showDiameter = false,
     diameterLabel = null,
     arc          = null,    // { startAngle, endAngle, color, label }
+    chords       = [],      // [{ startAngle, endAngle, label? }]
+    tangents     = [],      // [{ angle, label? }] — tangent line at that point on circle
     label        = null,
   } = data;
   const { enabled = true, revealOrder = [] } = animation || {};
@@ -182,6 +184,59 @@ export default function CircleSketch({ block }) {
           </g>
         );
       })()}
+
+      {/* ── Chords ── */}
+      {chords.map((chord, i) => {
+        const [cx1, cy1] = pt(cx, cy, r, chord.startAngle ?? 0);
+        const [cx2, cy2] = pt(cx, cy, r, chord.endAngle ?? 90);
+        const midAngle = ((chord.startAngle ?? 0) + (chord.endAngle ?? 90)) / 2;
+        const [lx, ly] = pt(cx, cy, r * 0.5, midAngle);
+        return (
+          <g key={`chord${i}`}>
+            <motion.line x1={cx1} y1={cy1} x2={cx2} y2={cy2}
+              stroke="#8b5cf6" strokeWidth={2}
+              initial={{ pathLength: enabled ? 0 : 1 }} animate={{ pathLength: 1 }}
+              transition={{ duration: 0.5, delay: radiiDelay + i * 0.2, ease: "easeInOut" }} />
+            {chord.label && (
+              <motion.text x={lx} y={ly + 4} textAnchor="middle" fontSize="12"
+                fontFamily="sans-serif" fontWeight="bold" fill="#8b5cf6"
+                initial={{ opacity: enabled ? 0 : 1 }} animate={{ opacity: 1 }}
+                transition={{ duration: 0.3, delay: radiiDelay + i * 0.2 + 0.35 }}>
+                {chord.label}
+              </motion.text>
+            )}
+          </g>
+        );
+      })}
+
+      {/* ── Tangents ── */}
+      {tangents.map((tan, i) => {
+        // Tangent at angle θ: touches circle at pt(θ), direction = perpendicular to radius
+        const θRad = (tan.angle ?? 0) * DEG;
+        const [tx, ty] = pt(cx, cy, r, tan.angle ?? 0);
+        // Tangent direction (perpendicular to radius in SVG: rotate radius 90°)
+        const dirX = Math.sin(θRad);   // perpendicular to (cos θ, -sin θ) in SVG
+        const dirY = Math.cos(θRad);
+        const len = r * 0.8;
+        const t1x = tx - dirX * len, t1y = ty - dirY * len;
+        const t2x = tx + dirX * len, t2y = ty + dirY * len;
+        return (
+          <g key={`tan${i}`}>
+            <motion.line x1={t1x} y1={t1y} x2={t2x} y2={t2y}
+              stroke="#22c55e" strokeWidth={2}
+              initial={{ pathLength: enabled ? 0 : 1 }} animate={{ pathLength: 1 }}
+              transition={{ duration: 0.5, delay: radiiDelay + i * 0.2, ease: "easeInOut" }} />
+            {tan.label && (
+              <motion.text x={t2x + 8} y={t2y + 4} textAnchor="start" fontSize="12"
+                fontFamily="sans-serif" fontWeight="bold" fill="#22c55e"
+                initial={{ opacity: enabled ? 0 : 1 }} animate={{ opacity: 1 }}
+                transition={{ duration: 0.3, delay: radiiDelay + i * 0.2 + 0.35 }}>
+                {tan.label}
+              </motion.text>
+            )}
+          </g>
+        );
+      })}
 
       {/* ── Center dot ── */}
       {showCenter && (

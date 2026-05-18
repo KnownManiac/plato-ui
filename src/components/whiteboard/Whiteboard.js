@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { BlockMath } from "react-katex";
 import "katex/dist/katex.min.css";
 
-const Whiteboard = ({ highlightedSentence, content, imageUrls, videoUrl }) => {
+const Whiteboard = ({ highlightedSentence, content, imageUrls, videoUrl, sketchUrl }) => {
   const canvasRef = useRef(null);
   const fabricCanvasRef = useRef(null); // Reference for the Fabric.js canvas object
   //az storage blob upload-batch --account-name platostaticstorage --destination '$web' --source ./build --overwrite
@@ -20,22 +20,23 @@ const Whiteboard = ({ highlightedSentence, content, imageUrls, videoUrl }) => {
   const hasMixedContent = parts.some(p => p.toLowerCase().startsWith("formula:"));
 
   useEffect(() => {
-    if (hasMixedContent) return; // HTML path handles mixed/formula content
+    if (hasMixedContent) return;
 
-    // Initialize Fabric.js canvas
+    let cancelled = false;
+
     fabricCanvasRef.current = new fabric.Canvas(canvasRef.current, {
       backgroundColor: "#f4f6f9",
       rx: 16,
       ry: 16
     });
     const CANVAS_W = 520;
+    const PAD = 32;
     fabricCanvasRef.current.setWidth(CANVAS_W);
-    fabricCanvasRef.current.setHeight(400); // initial height, grows below if needed
+    fabricCanvasRef.current.setHeight(400);
 
-    if(displayText){
-      const PAD = 32;
+    let textBottomY = PAD; // tracks bottom of rendered text content
 
-      // Detect optional title prefix
+    if (displayText) {
       let titleText = null;
       let bulletParts = parts;
       if (parts.length > 0 && parts[0].toLowerCase().startsWith("title:")) {
@@ -45,7 +46,6 @@ const Whiteboard = ({ highlightedSentence, content, imageUrls, videoUrl }) => {
 
       let currentTop = PAD;
 
-      // Render bold title if present
       if (titleText) {
         const titlebox = new fabric.Textbox(titleText, {
           left: PAD,
@@ -63,7 +63,6 @@ const Whiteboard = ({ highlightedSentence, content, imageUrls, videoUrl }) => {
         currentTop = Math.ceil(titlebox.top + titlebox.height) + 14;
       }
 
-      // Render bullet points below title (or plain text if single part)
       if (bulletParts.length > 0) {
         const formattedText = bulletParts.length > 1
           ? bulletParts.map(p => `• ${p}`).join("\n")
@@ -82,8 +81,8 @@ const Whiteboard = ({ highlightedSentence, content, imageUrls, videoUrl }) => {
         fabricCanvasRef.current.add(textbox);
         fabricCanvasRef.current.renderAll();
 
-        // Expand canvas height to fit all text
         const neededHeight = Math.ceil(textbox.top + textbox.height + PAD);
+        textBottomY = neededHeight;
         if (neededHeight > 400) {
           fabricCanvasRef.current.setHeight(neededHeight);
           fabricCanvasRef.current.renderAll();
@@ -92,42 +91,46 @@ const Whiteboard = ({ highlightedSentence, content, imageUrls, videoUrl }) => {
       }
     }
 
+    // Load sketch image inside the canvas below the text (Fabric v6 Promise API)
+    if (sketchUrl) {
+      const IPAD = 20;
+      const availW = CANVAS_W - IPAD * 2;
+      fabric.FabricImage.fromURL(sketchUrl, { crossOrigin: "anonymous" })
+        .then(img => {
+          if (cancelled || !fabricCanvasRef.current) return;
+          const scale = availW / img.width;
+          const imgH  = img.height * scale;
+          const imgTop = textBottomY + 14;
+          img.set({ left: IPAD, top: imgTop, scaleX: scale, scaleY: scale,
+                    selectable: false, evented: false });
+          fabricCanvasRef.current.setHeight(imgTop + imgH + 16);
+          fabricCanvasRef.current.add(img);
+          fabricCanvasRef.current.renderAll();
+        })
+        .catch(() => {});
+    }
+
     if (imageUrls) {
-      // Add image object
       fabric.FabricImage.fromURL(imageUrls[0], (img) => {
-        img.set({
-          left: 100,
-          top: 150,
-          scaleX: 0.5, // Scale the image
-          scaleY: 0.3,
-        });
-
+        img.set({ left: 100, top: 150, scaleX: 0.5, scaleY: 0.3 });
         fabricCanvasRef.current.add(img);
-      },  { crossOrigin: "anonymous" });
-      // Add image object
+      }, { crossOrigin: "anonymous" });
       fabric.FabricImage.fromURL(imageUrls[1], (img) => {
-        img.set({
-          left: 100,
-          top: 150,
-          scaleX: 0.5, // Scale the image
-          scaleY: 0.3,
-        });
-
+        img.set({ left: 100, top: 150, scaleX: 0.5, scaleY: 0.3 });
         fabricCanvasRef.current.add(img);
       }, { crossOrigin: "anonymous" });
     }
 
-
     fabricCanvasRef.current.renderAll();
 
-    // Cleanup function to dispose of Fabric.js canvas
     return () => {
+      cancelled = true;
       if (fabricCanvasRef.current) {
         fabricCanvasRef.current.dispose();
         fabricCanvasRef.current = null;
       }
     };
-  }, [displayText, hasMixedContent]);
+  }, [displayText, hasMixedContent, sketchUrl]);
 
   const containerStyle = {
     borderRadius: "16px",
@@ -140,7 +143,7 @@ const Whiteboard = ({ highlightedSentence, content, imageUrls, videoUrl }) => {
     width: "520px",
     flexShrink: 0,
     verticalAlign: "top",
-    height: "400px"
+    height: "auto"
   };
 
   // Mixed content (has formula: items) → HTML/KaTeX render path

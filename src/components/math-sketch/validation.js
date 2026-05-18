@@ -1,19 +1,25 @@
 const VALID_SKETCH_TYPES = [
-  // Phase 1 — Classes 1-8 core
+  // Classes 1-5 core
   "countingObjects", "tenFrame", "numberLine",
-  "fractionBar", "arrayGrid",
-  "balanceScale", "rightTriangle",
-  // Phase 2 — word problems, rates, geometry, graphs
-  "placeValueBlocks", "ratioBar", "doubleNumberLine",
-  "angleDiagram", "coordinatePlane", "barChart",
-  // Shapes and triangles
-  "triangle", "polygonDiagram", "shapeSet",
-  // Circles
+  "fractionBar", "arrayGrid", "placeValueBlocks", "shapeSet",
+  // Algebra and ratio
+  "balanceScale", "ratioBar", "doubleNumberLine",
+  // Geometry
+  "rightTriangle", "triangle", "polygonDiagram",
+  "angleDiagram", "parallelLines",
+  // Coordinate and graphing
+  "coordinatePlane",
+  // Statistics and data
+  "barChart", "pieChart", "histogram",
+  // Circle
   "circleSketch",
+  // Classes 6-10 advanced
+  "threeDShape", "heightsDistance", "dualTriangle",
+  "algebraicTiles", "vennDiagram", "treeDiagram",
 ];
 
 const VALID_PANEL_TYPES  = ["explanation", "question", "equation", "feedback", "freeText"];
-const VALID_LAYOUTS      = ["persistentTop", "fullDiagram", "split"];
+const VALID_LAYOUTS      = ["persistentTop", "fullDiagram", "split", "equationTop"];
 
 export function validateMathSketchBlock(block) {
   if (!block || block.module !== "mathSketch")

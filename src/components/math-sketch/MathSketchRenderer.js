@@ -16,6 +16,15 @@ import TriangleSketch         from "./sketches/TriangleSketch";
 import PolygonDiagramSketch   from "./sketches/PolygonDiagramSketch";
 import ShapeSetSketch         from "./sketches/ShapeSetSketch";
 import CircleSketch           from "./sketches/CircleSketch";
+import ParallelLinesSketch    from "./sketches/ParallelLinesSketch";
+import PieChartSketch         from "./sketches/PieChartSketch";
+import HistogramSketch        from "./sketches/HistogramSketch";
+import ThreeDShapeSketch      from "./sketches/ThreeDShapeSketch";
+import HeightsDistancesSketch from "./sketches/HeightsDistancesSketch";
+import DualTriangleSketch     from "./sketches/DualTriangleSketch";
+import AlgebraicTilesSketch   from "./sketches/AlgebraicTilesSketch";
+import VennDiagramSketch      from "./sketches/VennDiagramSketch";
+import TreeDiagramSketch      from "./sketches/TreeDiagramSketch";
 
 function UnsupportedSketch({ block }) {
   return (
@@ -44,6 +53,15 @@ export default function MathSketchRenderer({ block }) {
     case "polygonDiagram":   return <PolygonDiagramSketch block={block} />;
     case "shapeSet":         return <ShapeSetSketch block={block} />;
     case "circleSketch":     return <CircleSketch block={block} />;
+    case "parallelLines":    return <ParallelLinesSketch block={block} />;
+    case "pieChart":         return <PieChartSketch block={block} />;
+    case "histogram":        return <HistogramSketch block={block} />;
+    case "threeDShape":      return <ThreeDShapeSketch block={block} />;
+    case "heightsDistance":  return <HeightsDistancesSketch block={block} />;
+    case "dualTriangle":     return <DualTriangleSketch block={block} />;
+    case "algebraicTiles":   return <AlgebraicTilesSketch block={block} />;
+    case "vennDiagram":      return <VennDiagramSketch block={block} />;
+    case "treeDiagram":      return <TreeDiagramSketch block={block} />;
     default:                 return <UnsupportedSketch block={block} />;
   }
 }

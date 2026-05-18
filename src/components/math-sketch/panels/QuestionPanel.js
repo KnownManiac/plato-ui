@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-export default function QuestionPanel({ panel, onCorrect, onIncorrect }) {
+export default function QuestionPanel({ panel, onContinue, onCorrect, onIncorrect }) {
   const [selected, setSelected] = useState(null);
   const [submitted, setSubmitted] = useState(false);
 
@@ -10,8 +10,8 @@ export default function QuestionPanel({ panel, onCorrect, onIncorrect }) {
   const handleCheck = () => {
     if (!selected) return;
     setSubmitted(true);
-    if (selected === panel.correctAnswer) onCorrect();
-    else onIncorrect();
+    if (selected === panel.correctAnswer) onCorrect?.();
+    else onIncorrect?.();
   };
 
   const handleRetry = () => { setSelected(null); setSubmitted(false); };
@@ -34,8 +34,8 @@ export default function QuestionPanel({ panel, onCorrect, onIncorrect }) {
               type="radio"
               name="math-opt"
               value={opt}
-              disabled={correct}
-              onChange={() => setSelected(opt)}
+              disabled={submitted}
+              onChange={() => !submitted && setSelected(opt)}
             />
             {` ${opt}`}
           </label>
@@ -48,11 +48,16 @@ export default function QuestionPanel({ panel, onCorrect, onIncorrect }) {
       )}
       {wrong && (
         <div className="math-feedback wrong">
-          Not quite — try again!
+          Not quite — the correct answer is <strong>{panel.correctAnswer}</strong>
           <button className="math-retry-btn" onClick={handleRetry}>Retry</button>
         </div>
       )}
       {correct && <div className="math-feedback correct">Correct!</div>}
+      {submitted && (
+        <button className="math-continue-btn" onClick={onContinue} style={{ marginTop: 8 }}>
+          Continue
+        </button>
+      )}
     </div>
   );
 }

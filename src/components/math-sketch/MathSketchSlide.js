@@ -1,9 +1,17 @@
 import React from "react";
+import katex from "katex";
+import "katex/dist/katex.min.css";
 import MathSketchRenderer  from "./MathSketchRenderer";
 import BottomPanelRenderer from "./BottomPanelRenderer";
 import Whiteboard          from "../whiteboard/Whiteboard";
 import { validateMathSketchBlock } from "./validation";
 import "./math-sketch.css";
+import "./math-equation.css";
+
+function renderEq(eq) {
+  try { return katex.renderToString(eq, { throwOnError: false, displayMode: false }); }
+  catch { return eq; }
+}
 
 export default function MathSketchSlide({ block, baseBlock, triggerContinue, triggerAvatarCorrect, triggerAvatarIncorrect, triggerAvatarRevealAnswer }) {
   const layout = block?.layout || "persistentTop";
@@ -54,6 +62,30 @@ export default function MathSketchSlide({ block, baseBlock, triggerContinue, tri
           <MathSketchRenderer block={block} />
         </div>
         <div className="math-slide-split-right">
+          <BottomPanelRenderer {...panelProps} />
+        </div>
+      </div>
+    );
+  }
+
+  // equationTop: KaTeX strip → diagram → panel
+  if (layout === "equationTop") {
+    const eqs = block.equations || [];
+    return (
+      <div className="math-slide equation-top">
+        {eqs.length > 0 && (
+          <div className="math-eq-strip">
+            {eqs.map((eq, i) => (
+              <span key={i} className="math-eq-strip-item"
+                dangerouslySetInnerHTML={{ __html: renderEq(eq) }} />
+            ))}
+          </div>
+        )}
+        <div className="math-slide-diagram">
+          {frozenBase}
+          <MathSketchRenderer block={block} />
+        </div>
+        <div className="math-slide-bottom">
           <BottomPanelRenderer {...panelProps} />
         </div>
       </div>

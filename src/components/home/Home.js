@@ -24,7 +24,9 @@ import Rocket from "../rocket/rocket";
 import { Pause, Play, RotateCcw, Check, X, ArrowRight, LogOut } from "lucide-react";
 import HistorySidebar from "../menubar/menu-bar";
 import Recommendations from "../recommendations/recommendations";
-import MathSketchSlide from "../math-sketch/MathSketchSlide";
+import MathSketchSlide    from "../math-sketch/MathSketchSlide";
+import MathEquationSlide  from "../math-sketch/MathEquationSlide";
+import SketchAvatarSlide  from "../sketch-avatar/SketchAvatarSlide";
 import "./../login/login-page.css";
 //plato-vm.westus.cloudapp.azure.com
 
@@ -278,7 +280,7 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed, testMode, ini
             if (cancelled) return;
             setTimeSentence(totalTime);
             console.log("time: " + totalTime);
-            if((sentence.module == "start" || sentence.module == "image" || sentence.module == "genimage" || sentence.module == "video" || sentence.module == "manim" || sentence.module == "quiz" || sentence.module == "recommendation" || sentence.module == "interactivequestion" || sentence.module == "mathSketch") && (resumedRef.current == 2 || resumedRef.current == 0)){
+            if((sentence.module == "start" || sentence.module == "image" || sentence.module == "genimage" || sentence.module == "video" || sentence.module == "manim" || sentence.module == "quiz" || sentence.module == "recommendation" || sentence.module == "interactivequestion" || sentence.module == "mathSketch" || sentence.module == "mathEquation") && (resumedRef.current == 2 || resumedRef.current == 0)){
                setImageOrVideoOrQuizOnScreen(true);
                if(sentence.module == "interactivequestion"){
                 setInteractiveQuestionAnswered(false);
@@ -294,7 +296,7 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed, testMode, ini
                if(sentence.module == "quiz" || sentence.module == "interactivequestion" ||
                   sentence.module == "manim" || sentence.module == "video" ||
                   sentence.module == "image" || sentence.module == "genimage" ||
-                  sentence.module == "mathSketch"){
+                  sentence.module == "mathSketch" || sentence.module == "mathEquation"){
                  resumedRef.current = 1;
                  continue;
                }
@@ -1166,6 +1168,8 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed, testMode, ini
           return <Whiteboard highlightedSentence={"Thank you for watching"} />;
         case "avatar":
           return <Whiteboard content={line.url} />;
+        case "sketchAvatar":
+          return <SketchAvatarSlide line={line} />;
         case "image":
           //return <Whiteboard imageUrls={line.url} />;
           return (
@@ -1279,6 +1283,8 @@ const Home = ({profile, logOut, userId, creditsLeft, onCreditUsed, testMode, ini
             );
         case "mathSketch":
           return <MathSketchSlide block={line} baseBlock={line.overlay ? baseSketch : null} triggerContinue={triggerContinue} triggerAvatarCorrect={triggerAvatarCorrect} triggerAvatarIncorrect={triggerAvatarIncorrect} triggerAvatarRevealAnswer={triggerAvatarRevealAnswer} />;
+        case "mathEquation":
+          return <MathEquationSlide block={line} onContinue={triggerContinue} />;
         default:
           return null;
       }

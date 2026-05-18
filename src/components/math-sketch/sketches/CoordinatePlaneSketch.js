@@ -9,7 +9,9 @@ export default function CoordinatePlaneSketch({ block }) {
   const {
     xRange = [-5, 5], yRange = [-5, 5],
     points = [], line = null,
-    circle = null,   // { cx, cy, r, color? } — data-space coords
+    lines  = [],    // [{ equation, throughPoints, color? }] — multiple lines
+    circle = null,  // { cx, cy, r, color? } — data-space coords
+    curve  = null,  // { type: "parabola", a, h, k, color? } — y = a(x-h)² + k
   } = data;
   const { enabled = true, revealOrder = [] } = animation || {};
 
@@ -33,17 +35,32 @@ export default function CoordinatePlaneSketch({ block }) {
   for (let v = Math.ceil(xMin); v <= Math.floor(xMax); v++) xTicks.push(v);
   for (let v = Math.ceil(yMin); v <= Math.floor(yMax); v++) yTicks.push(v);
 
-  // Line through points
+  // Single line
   let lineEl = null;
   if (line && line.throughPoints && line.throughPoints.length >= 2) {
     const [px1, px2] = line.throughPoints;
     const [x1, y1] = toSVG(...getXY(px1));
     const [x2, y2] = toSVG(...getXY(px2));
-    // Extend to edge
-    const dx = x2 - x1, dy = y2 - y1;
-    const t1 = Math.min(-x1 / (dx || 1), (W - x1) / (dx || 1));
-    const t2 = Math.min(-y1 / (dy || 1), (H - y1) / (dy || 1));
-    lineEl = { x1, y1, x2, y2, label: line.equation };
+    lineEl = { x1, y1, x2, y2, label: line.equation, color: "#22c55e" };
+  }
+
+  // Multiple lines
+  const lineEls = lines
+    .filter(l => l.throughPoints && l.throughPoints.length >= 2)
+    .map((l) => {
+      const [px1, px2] = l.throughPoints;
+      const [x1, y1] = toSVG(...getXY(px1));
+      const [x2, y2] = toSVG(...getXY(px2));
+      return { x1, y1, x2, y2, label: l.equation, color: l.color || "#22c55e" };
+    });
+
+  // Parabola curve — sample points across xRange
+  let curvePoints = null;
+  if (curve && curve.type === "parabola") {
+    const { a = 1, h = 0, k = 0 } = curve;
+    const steps = 60;
+    const xs = Array.from({ length: steps + 1 }, (_, i) => xMin + (i / steps) * (xMax - xMin));
+    curvePoints = xs.map(x => toSVG(x, a * (x - h) ** 2 + k));
   }
 
   return (
@@ -86,13 +103,40 @@ export default function CoordinatePlaneSketch({ block }) {
         <text x={originX - 8} y={originY + 16} textAnchor="end" fontSize="10" fill="#64748b" fontFamily="sans-serif">0</text>
       </motion.g>
 
-      {/* Line */}
+      {/* Single line */}
       {lineEl && (
         <motion.line x1={lineEl.x1} y1={lineEl.y1} x2={lineEl.x2} y2={lineEl.y2}
-          stroke="#22c55e" strokeWidth="2" strokeDasharray="0"
+          stroke={lineEl.color} strokeWidth="2"
           initial={{ pathLength: enabled ? 0 : 1 }} animate={{ pathLength: 1 }}
           transition={{ duration: 0.8, delay: delay("line") || delay("axes") + 0.6 }} />
       )}
+
+      {/* Multiple lines */}
+      {lineEls.map((l, i) => (
+        <motion.line key={`ml${i}`} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2}
+          stroke={l.color} strokeWidth="2"
+          initial={{ pathLength: enabled ? 0 : 1 }} animate={{ pathLength: 1 }}
+          transition={{ duration: 0.8, delay: delay("lines") + i * 0.3 || delay("axes") + 0.6 + i * 0.3 }} />
+      ))}
+      {lineEls.map((l, i) => l.label && (
+        <motion.text key={`mll${i}`} x={W - PAD - 4} y={PAD + 14 + i * 15}
+          textAnchor="end" fontSize="11" fill={l.color} fontFamily="sans-serif" fontWeight="bold"
+          initial={{ opacity: enabled ? 0 : 1 }} animate={{ opacity: 1 }}
+          transition={{ delay: delay("lines") + i * 0.3 + 0.5 }}>
+          {l.label}
+        </motion.text>
+      ))}
+
+      {/* Parabola curve */}
+      {curvePoints && (() => {
+        const d = curvePoints.map((p, i) => `${i === 0 ? "M" : "L"} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ");
+        return (
+          <motion.path d={d} fill="none"
+            stroke={curve.color || "#8b5cf6"} strokeWidth="2.5"
+            initial={{ pathLength: enabled ? 0 : 1 }} animate={{ pathLength: 1 }}
+            transition={{ duration: 1.0, delay: delay("curve") || delay("axes") + 0.8, ease: "easeInOut" }} />
+        );
+      })()}
 
       {/* Points */}
       {points.map((pt, i) => {

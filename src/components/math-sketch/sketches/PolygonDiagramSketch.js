@@ -63,16 +63,23 @@ export default function PolygonDiagramSketch({ block }) {
     fillColor = "#bfdbfe",
     highlight = null,     // index or "all"
     perimeter = null,     // show perimeter value at bottom
+    diagonals = [],       // [[i, j], ...] — vertex index pairs
   } = data;
   const { enabled = true, revealOrder = [] } = animation || {};
   const hl = highlight ?? (animation?.highlight ?? null);
 
   const W = 400, H = 280, cx = W / 2, cy = H / 2 - 10;
 
+  // Scale up if LLM passed real-world units (e.g. width:6 cm) instead of SVG pixels
+  const maxDim = Math.max(width, height);
+  const dimScale = maxDim < 60 ? 160 / maxDim : 1;
+  const normW = width * dimScale;
+  const normH = height * dimScale;
+
   const pts = explicitPoints
     ? explicitPoints.map(p => [cx + p[0] - (explicitPoints.reduce((s,q)=>s+q[0],0)/explicitPoints.length),
                                cy + p[1] - (explicitPoints.reduce((s,q)=>s+q[1],0)/explicitPoints.length)])
-    : shapePoints(shape, cx, cy, width, height);
+    : shapePoints(shape, cx, cy, normW, normH);
 
   const n = pts.length;
   const centroid = [pts.reduce((s,p)=>s+p[0],0)/n, pts.reduce((s,p)=>s+p[1],0)/n];
@@ -141,6 +148,20 @@ export default function PolygonDiagramSketch({ block }) {
             transition={{ duration: 0.3, delay: delay("angles") + i * 0.1 }}>
             {lbl}
           </motion.text>
+        );
+      })}
+
+      {/* Diagonals */}
+      {diagonals.map(([i, j], idx) => {
+        if (i >= pts.length || j >= pts.length) return null;
+        const p1 = pts[i], p2 = pts[j];
+        return (
+          <motion.line key={`diag${idx}`}
+            x1={p1[0]} y1={p1[1]} x2={p2[0]} y2={p2[1]}
+            stroke="#f59e0b" strokeWidth={1.5} strokeDasharray="6 4"
+            initial={{ pathLength: enabled ? 0 : 1 }}
+            animate={{ pathLength: 1 }}
+            transition={{ duration: 0.5, delay: delay("diagonals") + idx * 0.15 }} />
         );
       })}
 

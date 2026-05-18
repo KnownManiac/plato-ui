@@ -61,9 +61,35 @@ export default function TriangleSketch({ block }) {
   const { enabled = true, revealOrder = [], highlight: animHighlight } = animation || {};
   const hl = highlight || animHighlight;
 
-  const A = points.A || [100, 240];
-  const B = points.B || [240, 60];
-  const C = points.C || [380, 240];
+  const rawA = points.A || [100, 240];
+  const rawB = points.B || [240, 60];
+  const rawC = points.C || [380, 240];
+
+  // Auto-scale: if the LLM gave real-world units (e.g. cm) instead of SVG pixels,
+  // the bounding box will be tiny. Detect and rescale to fill the viewBox.
+  const VW = 480, VH = 310, VPAD = 55;
+  const allRaw = [rawA, rawB, rawC];
+  const xMin = Math.min(...allRaw.map(p => p[0]));
+  const xMax = Math.max(...allRaw.map(p => p[0]));
+  const yMin = Math.min(...allRaw.map(p => p[1]));
+  const yMax = Math.max(...allRaw.map(p => p[1]));
+  const rawW = xMax - xMin || 1;
+  const rawH = yMax - yMin || 1;
+  const needsScale = xMax < 60 || yMax < 60; // coordinates are in unit/cm space
+
+  function normalise([x, y]) {
+    if (!needsScale) return [x, y];
+    const targetW = VW - VPAD * 2;
+    const targetH = VH - VPAD * 2;
+    const scale = Math.min(targetW / rawW, targetH / rawH);
+    const offX = VPAD + (targetW - rawW * scale) / 2;
+    const offY = VPAD + (targetH - rawH * scale) / 2;
+    return [offX + (x - xMin) * scale, offY + (y - yMin) * scale];
+  }
+
+  const A = normalise(rawA);
+  const B = normalise(rawB);
+  const C = normalise(rawC);
 
   const centroid = [(A[0] + B[0] + C[0]) / 3, (A[1] + B[1] + C[1]) / 3];
 

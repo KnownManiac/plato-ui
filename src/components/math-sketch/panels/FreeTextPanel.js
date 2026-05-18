@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-export default function FreeTextPanel({ panel, onCorrect, onIncorrect, onRevealAnswer }) {
+export default function FreeTextPanel({ panel, onContinue, onCorrect, onIncorrect, onRevealAnswer }) {
   const [input, setInput] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [checking, setChecking] = useState(false);
@@ -75,6 +75,11 @@ export default function FreeTextPanel({ panel, onCorrect, onIncorrect, onRevealA
       )}
       {explanation && feedbackType && (
         <div className="math-answer-expl">{explanation}</div>
+      )}
+      {submitted && (
+        <button className="math-continue-btn" onClick={onContinue} style={{ marginTop: 8 }}>
+          Continue
+        </button>
       )}
     </div>
   );
