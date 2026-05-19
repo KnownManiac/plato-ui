@@ -748,6 +748,7 @@ class TalkingHead {
 
     // Audio context and playlist
     this.audioCtx = new AudioContext();
+    this.currentAudioEl = null;
     this.audioSpeechSource = this.audioCtx.createBufferSource();
     this.audioBackgroundSource = this.audioCtx.createBufferSource();
     this.audioBackgroundGainNode = this.audioCtx.createGain();
@@ -2935,6 +2936,37 @@ class TalkingHead {
         }
       }
 
+      // Streaming HTMLAudioElement path
+      if ( item.audioElement ) {
+        this.currentAudioEl = item.audioElement;
+        this.audioSpeechSource = item.srcNode;
+
+        let streamDelay = 0;
+        if ( item.anim && item.anim.length > 0 ) {
+          streamDelay = Math.abs(Math.max(0, Math.min( ...item.anim.map( x => Math.min(...x.ts) ) ) ) );
+          if ( !isFinite(streamDelay) ) streamDelay = 0;
+          item.anim.forEach( x => {
+            for(let i=0; i<x.ts.length; i++) {
+              x.ts[i] = this.animClock + x.ts[i] + streamDelay;
+            }
+            this.animQueue.push(x);
+          });
+        }
+
+        const onAudioDone = () => {
+          item.srcNode.disconnect();
+          this.currentAudioEl = null;
+          this.playAudio(true);
+        };
+        item.audioElement.addEventListener('ended', onAudioDone, { once: true });
+        item.audioElement.addEventListener('error', onAudioDone, { once: true });
+
+        setTimeout(() => {
+          item.audioElement.play().catch(e => console.error("Streaming audio play error:", e));
+        }, streamDelay);
+        return;
+      }
+
       // AudioBuffer
       let audio;
       if ( Array.isArray(item.audio) ) {
@@ -3032,73 +3064,155 @@ class TalkingHead {
         // Look at the camera
         this.lookAtCamera(500);
 
-        // Spoken text
+        // Spoken text — OpenAI streaming TTS (low-latency MediaSource path)
         try {
           // Build plain text from word list
           const plainText = line.text.map( x => x.word ).join(' ');
 
-          const o = {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json; charset=utf-8"
-            },
-            body: JSON.stringify({
-              "text": plainText
-            })
+          // Helper: resolve JWT then fire a TTS fetch — returns Promise<Response>
+          const makeTtsFetch = async (text) => {
+            const opts = {
+              method: "POST",
+              headers: { "Content-Type": "application/json; charset=utf-8" },
+              body: JSON.stringify({ text })
+            };
+            if ( this.opt.jwtGet && typeof this.opt.jwtGet === "function" ) {
+              opts.headers["Authorization"] = "Bearer " + await this.opt.jwtGet();
+            }
+            return fetch("http://localhost:5001/Transcript/synthesize-stream", opts);
           };
 
-          // JSON Web Token
-          if ( this.opt.jwtGet && typeof this.opt.jwtGet === "function" ) {
-            o.headers["Authorization"] = "Bearer " + await this.opt.jwtGet();
+          // Use pre-fetched response if available, otherwise start now (before MediaSource setup)
+          const fetchPromise = line._prefetch || makeTtsFetch(plainText);
+
+          // Pre-fetch every remaining text item in the queue so all sentences in this
+          // slide have their API calls in-flight while the current one plays
+          for ( const queued of this.speechQueue ) {
+            if ( queued.text && !queued._prefetch ) {
+              queued._prefetch = makeTtsFetch( queued.text.map(x => x.word).join(' ') );
+            }
           }
 
-          const res = await fetch( "http://localhost:5001/Transcript/synthesize", o);
-          const data = await res.json();
+          // Estimate word-level timing in the frontend (~60ms/char + 80ms base, 20ms gap)
+          const rawWords = plainText.split(/\s+/).filter(Boolean);
+          let elapsed = 0.05;
+          const wordStartTimes = [];
+          const wordEndTimes = [];
+          for (const w of rawWords) {
+            const dur = w.length * 0.06 + 0.08;
+            wordStartTimes.push(elapsed);
+            wordEndTimes.push(elapsed + dur);
+            elapsed += dur + 0.02;
+          }
+          totalTime = wordEndTimes.length > 0 ? wordEndTimes[wordEndTimes.length - 1] * 1000 : 0;
 
-          if ( res.status === 200 && data && data.audioContent ) {
+          // Build timepoints and rescale animation timestamps
+          const numWords = line.text.length;
+          const timepoints = [];
+          for ( let i = 0; i < numWords; i++ ) {
+            const startSec = wordStartTimes[i] ?? 0;
+            const endSec = wordEndTimes[i] ?? startSec;
+            const startMs = startSec * 1000;
+            const endMs = endSec * 1000;
+            timepoints.push( { mark: i, time: startMs, duration: Math.max(1, endMs - startMs) } );
+          }
+          line.anim.forEach( x => {
+            const timepoint = timepoints[x.mark];
+            if ( timepoint ) {
+              for(let i=0; i<x.ts.length; i++) {
+                x.ts[i] = timepoint.time + (x.ts[i] * timepoint.duration) + this.opt.ttsTrimStart;
+              }
+            }
+          });
 
-            // Compute totalTime from last word end time (in ms)
-            const wordEndTimes = data.wordEndTimes || [];
-            totalTime = wordEndTimes.length > 0 ? wordEndTimes[wordEndTimes.length - 1] * 1000 : 0;
+          // Create HTMLAudioElement + MediaSource for streaming
+          const audioEl = new Audio();
+          audioEl.crossOrigin = 'anonymous';
+          const ms = new MediaSource();
+          const srcNode = this.audioCtx.createMediaElementSource(audioEl);
+          srcNode.connect(this.audioAnalyzerNode);
+          this.speakWithHands();
 
-            // Audio data
-            const buf = this.b64ToArrayBuffer(data.audioContent);
-            const audio = await this.audioCtx.decodeAudioData( buf );
-            this.speakWithHands();
+          // Push to playlist immediately — playback starts on first chunk
+          this.audioPlaylist.push({ anim: line.anim, audioElement: audioEl, srcNode });
+          this.onSubtitles = line.onSubtitles || null;
+          this.resetLips();
+          if ( line.mood ) this.setMood( line.mood );
 
-            // Build timepoints from word-level timing returned by ElevenLabs
-            // Each entry maps a mark index (= word index) to absolute ms time + duration
-            const wordStartTimes = data.wordStartTimes || [];
-            const numWords = line.text.length;
-            const timepoints = [];
-            for ( let i = 0; i < numWords; i++ ) {
-              const startSec = wordStartTimes[i] ?? 0;
-              const endSec = wordEndTimes[i] ?? startSec;
-              const startMs = startSec * 1000;
-              const endMs = endSec * 1000;
-              timepoints.push( { mark: i, time: startMs, duration: Math.max(1, endMs - startMs) } );
+          let playbackStarted = false;
+          const self = this;
+
+          ms.addEventListener('sourceopen', async () => {
+            let sb;
+            try {
+              sb = ms.addSourceBuffer('audio/mpeg');
+            } catch(e) {
+              console.error("MediaSource SourceBuffer error:", e);
+              const idx = self.audioPlaylist.findIndex(x => x.audioElement === audioEl);
+              if (idx !== -1) self.audioPlaylist.splice(idx, 1);
+              if (!playbackStarted) self.startSpeaking(true);
+              return;
             }
 
-            // Re-set animation starting times and rescale durations (unchanged logic)
-            line.anim.forEach( x => {
-              const timepoint = timepoints[x.mark];
-              if ( timepoint ) {
-                for(let i=0; i<x.ts.length; i++) {
-                  x.ts[i] = timepoint.time + (x.ts[i] * timepoint.duration) + this.opt.ttsTrimStart;
-                }
+            const appendQueue = [];
+            let appending = false;
+            let fetchDone = false;
+
+            const drainQueue = () => {
+              if (appending || appendQueue.length === 0) return;
+              appending = true;
+              try { sb.appendBuffer(appendQueue.shift()); } catch(e) { appending = false; }
+            };
+
+            sb.addEventListener('updateend', () => {
+              appending = false;
+              if (appendQueue.length > 0) {
+                drainQueue();
+              } else if (fetchDone) {
+                try { ms.endOfStream(); } catch(_) {}
+              }
+              if (!playbackStarted) {
+                playbackStarted = true;
+                self.playAudio();
               }
             });
 
-            // Add to the playlist
-            this.audioPlaylist.push({ anim: line.anim, audio: audio });
-            this.onSubtitles = line.onSubtitles || null;
-            this.resetLips();
-            if ( line.mood ) this.setMood( line.mood );
-            this.playAudio();
+            try {
+              const res = await fetchPromise;
+              if (!res.ok || !res.body) {
+                const idx = self.audioPlaylist.findIndex(x => x.audioElement === audioEl);
+                if (idx !== -1) self.audioPlaylist.splice(idx, 1);
+                if (!playbackStarted) self.startSpeaking(true);
+                return;
+              }
+              const reader = res.body.getReader();
+              while (true) {
+                const { done, value } = await reader.read();
+                if (done) { fetchDone = true; break; }
+                appendQueue.push(value.buffer);
+                drainQueue();
+              }
+              // All chunks received — trigger playback if not yet started
+              if (!playbackStarted) {
+                playbackStarted = true;
+                self.playAudio();
+              }
+              if (!appending && appendQueue.length === 0) {
+                try { ms.endOfStream(); } catch(_) {}
+              }
+            } catch(err) {
+              console.error("Streaming TTS fetch error:", err);
+              if (!playbackStarted) {
+                const idx = self.audioPlaylist.findIndex(x => x.audioElement === audioEl);
+                if (idx !== -1) self.audioPlaylist.splice(idx, 1);
+                self.startSpeaking(true);
+              }
+            }
+          }, { once: true });
 
-          } else {
-            this.startSpeaking(true);
-          }
+          // Attach MediaSource AFTER listener is registered (avoids race condition)
+          audioEl.src = URL.createObjectURL(ms);
+
         } catch (error) {
           console.error("Error:", error);
           this.startSpeaking(true);
@@ -3135,6 +3249,7 @@ class TalkingHead {
   */
   pauseSpeaking() {
     try { this.audioSpeechSource.stop(); } catch(error) {}
+    try { if (this.currentAudioEl) { this.currentAudioEl.pause(); this.currentAudioEl = null; } } catch(_) {}
     this.audioPlaylist.length = 0;
     this.stateName = 'idle';
     this.isSpeaking = false;
@@ -3151,6 +3266,7 @@ class TalkingHead {
   */
   stopSpeaking() {
     try { this.audioSpeechSource.stop(); } catch(error) {}
+    try { if (this.currentAudioEl) { this.currentAudioEl.pause(); this.currentAudioEl = null; } } catch(_) {}
     this.audioPlaylist.length = 0;
     this.speechQueue.length = 0;
     this.animQueue = this.animQueue.filter( x  => x.template.name !== 'viseme' && x.template.name !== 'subtitles' );
@@ -3451,8 +3567,9 @@ class TalkingHead {
   */
   setSlowdownRate(k) {
     this.animSlowdownRate = k;
-    this.audioSpeechSource.playbackRate.value = 1 / this.animSlowdownRate;
+    try { this.audioSpeechSource.playbackRate.value = 1 / this.animSlowdownRate; } catch(_) {}
     this.audioBackgroundSource.playbackRate.value = 1 / this.animSlowdownRate;
+    if (this.currentAudioEl) this.currentAudioEl.playbackRate = 1 / this.animSlowdownRate;
   }
 
   /**
